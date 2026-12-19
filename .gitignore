@@ -11,6 +11,7 @@ data/raw/**
 data/processed/**
 data/demo/**
 data_new/
+data_full/
 neuro-v1-private-inputs*.zip
 ~$*.docx
 delivery/
