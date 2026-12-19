@@ -34,11 +34,25 @@ from .reference_adapter import (
     reference_vector_ranker,
 )
 
+# Each direction tells us which kind of name to look up and what to return.
+# A mechanism can be free text, so it has no required query type.
+DIRECTIONS = {
+    "disease-to-drug": ("disease", {"drug"}),
+    "drug-to-disease": ("drug", {"disease"}),
+    "mechanism": (None, {"drug", "disease"}),
+}
+
+
+def literature_names(entity):
+    """Keep natural names in their original order. IDs are for lookup only."""
+    identifiers = set(entity.identifiers.get("drugbank", []))
+    aliases = [alias for alias in entity.aliases if alias not in identifiers]
+    return list(dict.fromkeys([entity.name, *aliases]))
+
 
 def query_text(entity):
-    """Use natural names only. A typed DrugBank alias is for resolution."""
-    ids = set(entity.identifiers.get("drugbank", []))
-    return " ".join(dict.fromkeys([entity.name, *(a for a in entity.aliases if a not in ids)]))
+    """For example, a DrugBank ID resolves to the name we search for in papers."""
+    return " ".join(literature_names(entity))
 
 
 def rrf(rankings: list[list[int]], constant: int = 60) -> dict[int, float]:
@@ -77,13 +91,42 @@ def aggregate(scores, mode, top_n):
     return float(np.mean(ordered[:top_n]))
 
 
-class SearchEngine:
-    """Load one immutable index snapshot and reuse its search resources.
+def scale_score(score, low, high):
+    """Rescale candidates within one query before adding any BBB weight."""
+    if high > 0:
+        # With a best score of 8, a candidate scoring 6 gets 6/8 = 0.75.
+        return score / high
+    if high > low:
+        # Dividing by a negative winner would reverse the ranking.
+        return (score - low) / (high - low)
+    # All scores are tied at zero or below. Give every candidate equal weight.
+    return 1.0
 
-    The engine keeps BM25, catalogue/linking state, and paper/entity/MeSH maps in
-    memory. The supplied VectorRanker and the embedding matrix load lazily.
-    Cached dense scores and a bounded paper-ranking cache reduce repeated evaluation
-    work. Create a new engine after changing data/settings; it is not a watcher.
+
+def bbb_adjustment(query, candidate, weight):
+    """Look up the drug's blood–brain barrier label for a CNS disease."""
+    if query is None:
+        return 0.0
+    if candidate.kind == "drug":
+        drug, disease = candidate, query
+    else:
+        drug, disease = query, candidate
+
+    # In reverse search the drug is fixed. All CNS diseases get the same shift.
+    if not disease.cns:
+        return 0.0
+    if drug.bbb == "positive":
+        return weight
+    if drug.bbb == "negative":
+        return -weight
+    return 0.0  # Missing and conflicting labels stay neutral.
+
+
+class SearchEngine:
+    """Reuse one index and its ranked paper lists across searches.
+
+    Start with search() for a single query. The homework rankers work on
+    paper IDs. Only the last part of the pipeline ranks drugs or diseases.
     """
 
     def __init__(self, settings: Settings):
@@ -121,11 +164,8 @@ class SearchEngine:
         self._lexical_rankers = {"bm25": self.ranker}
         self._vector_ranker = None
         self._cross_encoder = None
-        self._embeddings = None
-        self._dense_revision = None
         self.model_revisions = {}
-        # Cache reference VectorRanker outputs across dense/hybrid/BBB variants.
-        self._dense_scores = {}
+        # All methods share a cache of short ranked lists, including the dense top 200.
         self._retrieval_cache = {}
         # Reverse lookup maps support coverage reporting and the indirect MeSH-bridge baseline.
         self._entity_docs = defaultdict(set)
@@ -144,17 +184,14 @@ class SearchEngine:
         year. Diseases are not subject to drug-approval filtering. This checks result
         eligibility; entity-direction query resolution is a separate operation.
         """
-        if (
-            entity.kind == "drug"
-            and self.settings.retrieval.approved_only
-            and entity.approved is not True
-        ):
+        if entity.kind != "drug":
+            return True
+        if self.settings.retrieval.approved_only and entity.approved is not True:
             return False
-        # Even an approved drug needs a known historical approval date in cutoff runs.
         cutoff = self.settings.evaluation.cutoff_year
-        if entity.kind == "drug" and cutoff:
-            return entity.approved_since is not None and entity.approved_since.year <= cutoff
-        return True
+        if cutoff is None:
+            return True
+        return entity.approved_since is not None and entity.approved_since.year <= cutoff
 
     def candidate_ids(self, kind: str):
         """Return the full eligible catalogue IDs for one requested entity kind.
@@ -171,68 +208,24 @@ class SearchEngine:
             if e.kind == kind and self.candidate_allowed(e)
         }
 
-    def _dense(self, text):
-        """Get scores from the supplied VectorRanker against aligned document embeddings.
-
-        Lazily validate/load embeddings.npy and reload the model revision recorded
-        with those rows. VectorRanker.query retains its original dot product and
-        query encoding. Cache each score vector for reuse in this engine.
-
-        Returns:
-            One score per document row, in documents.jsonl order.
-
-        Raises:
-            ValueError: Dense metadata is missing, stale, or row alignment is invalid.
-        """
+    def _load_vector_ranker(self):
+        """Load the paper vectors and the very same model used to encode them."""
         target = self.settings.paths.index
-        if self._embeddings is None:
-            meta_path = target / "dense.json"
-            if not meta_path.exists():
-                raise ValueError("Dense index missing. Run drugir index --dense.")
-            meta = json.loads(meta_path.read_text())
-            expected = dense_signature(self.settings, self.manifest["index_hash"])
-            if meta["signature"] != expected:
-                raise ValueError("Dense embeddings are stale. Run drugir index --dense.")
-            self._dense_revision = meta.get("resolved_revision")
-            self.model_revisions["dense"] = self._dense_revision
-            # Memory-map numeric rows so loading the matrix need not duplicate it in RAM.
-            self._embeddings = np.load(target / "embeddings.npy", mmap_mode="r", allow_pickle=False)
-            if self._embeddings.shape[0] != len(self.documents):
-                raise ValueError("Dense row/document alignment is invalid; rebuild index")
-        # Use the document matrix's resolved snapshot to prevent model/version mismatch.
-        if self._vector_ranker is None:
-            self._vector_ranker = reference_vector_ranker(
-                self.settings, self._embeddings, self._dense_revision
-            )
-        if text not in self._dense_scores:
-            # query() performs the supplied encoding, dot product, and sorting.
-            ranking = self._vector_ranker.query(text)
-            scores = np.zeros(len(self.documents), dtype=float)
-            for docid, score in ranking:
-                scores[docid] = score
-            if len(self._dense_scores) >= 128:
-                self._dense_scores.pop(next(iter(self._dense_scores)))
-            self._dense_scores[text] = scores
-        return self._dense_scores[text]
+        meta_path = target / "dense.json"
+        if not meta_path.exists():
+            raise ValueError("Dense index missing. Run drugir index --dense.")
+        meta = json.loads(meta_path.read_text())
+        expected = dense_signature(self.settings, self.manifest["index_hash"])
+        if meta["signature"] != expected:
+            raise ValueError("Dense embeddings are stale. Run drugir index --dense.")
 
-    def _top(self, scores, limit, positive_only=False):
-        """Select deterministic top document rows from a score vector.
-
-        Args:
-            scores: Vector aligned with self.documents.
-            limit: Maximum number of document row indices to return.
-            positive_only: Exclude zero/negative lexical matches when true.
-
-        Ties use document ID rather than nondeterministic ordering. A full sort is
-        intentionally simple for the starter corpus; no approximate index is used.
-        """
-        indices = np.arange(len(scores))
-        if positive_only:
-            indices = indices[np.asarray(scores) > 0]
-        # Deterministic ties by document order. Full sort is appropriate for a local v1 corpus.
-        return sorted(indices.tolist(), key=lambda i: (-float(scores[i]), self.documents[i].id))[
-            :limit
-        ]
+        # Matrix row i, lexical docid i and documents[i] must refer to one paper.
+        embeddings = np.load(target / "embeddings.npy", mmap_mode="r", allow_pickle=False)
+        if len(embeddings) != len(self.documents):
+            raise ValueError("Dense row/document alignment is invalid; rebuild index")
+        revision = meta.get("resolved_revision")
+        self.model_revisions["dense"] = revision
+        return reference_vector_ranker(self.settings, embeddings, revision)
 
     def retrieve(self, text, method):
         """Return cached paper rankings, computing them only when absent.
@@ -254,59 +247,92 @@ class SearchEngine:
         return value
 
     def _retrieve(self, text, method):
-        """Run BM25, dense, hybrid, or cross-encoder paper retrieval.
-
-        BM25 and dense produce method-specific rankings. Hybrid applies RRF to each
-        first-stage list and retains candidate_documents papers. Cross-encoder uses
-        that hybrid pool through the supplied CrossEncoderScorer.score method.
-        Its raw paper scores are retained as evidence, not treatment probabilities.
-
-        Returns:
-            Ordered (document_row_index, score) pairs. Query-entity co-mention checks
-            happen later in search, after this paper-candidate pool is chosen.
-        """
-        r = self.settings.retrieval
+        """Return (paper row, score) pairs. The paper limit is separate from result k."""
+        settings = self.settings.retrieval
+        limit = settings.candidate_documents
         if method in LEXICAL_METHODS:
+            # The homework Ranker looks up query terms in the inverted index.
             if method not in self._lexical_rankers:
                 self._lexical_rankers[method] = reference_ranker(
                     self.document_index, self.settings, method
                 )
-            # Negative BM25 scores are valid in the reference formula; do not discard them.
-            return lexical_query(self._lexical_rankers[method], text, method)[
-                : r.candidate_documents
-            ]
-        lexical = self.retrieve(text, "bm25")
-        dense = self._dense(text)
+            # A negative BM25 score is still a valid match.
+            return lexical_query(self._lexical_rankers[method], text, method)[:limit]
+
         if method == "dense":
-            return [(i, float(dense[i])) for i in self._top(dense, r.candidate_documents)]
-        lexical_ids = [docid for docid, _ in lexical]
-        dense_ids = self._top(dense, r.candidate_documents)
-        # Raw lexical and semantic scores are not directly added; their ranks are fused.
-        combined = rrf([lexical_ids, dense_ids], r.rrf_k)
-        candidates = sorted(combined, key=lambda i: (-combined[i], self.documents[i].id))
-        candidates = candidates[: r.candidate_documents]
-        # The expensive joint model only scores the bounded hybrid candidate pool.
+            if self._vector_ranker is None:
+                self._vector_ranker = self._load_vector_ranker()
+            # VectorRanker already returns (row, dot product). Break ties by paper ID.
+            ranked = self._vector_ranker.query(text)
+            return sorted(ranked, key=lambda pair: (-pair[1], self.documents[pair[0]].id))[:limit]
+
+        if method == "hybrid":
+            # Fuse positions. BM25 scores and dot products have different units.
+            lexical = [i for i, _ in self.retrieve(text, "bm25")]
+            dense = [i for i, _ in self.retrieve(text, "dense")]
+            fused = rrf([lexical, dense], settings.rrf_k)
+            ordered = sorted(fused, key=lambda i: (-fused[i], self.documents[i].id))
+            return [(i, fused[i]) for i in ordered[:limit]]
+
         if method == "cross-encoder":
-            if self._cross_encoder is None:
-                neural_environment(self.settings)
-                self._cross_encoder = reference_cross_encoder(self.settings, self.documents)
-                self.model_revisions["cross_encoder"] = cached_model_revision(
-                    r.cross_encoder_model, r.cross_encoder_revision
-                )
-            pairs = [(text, self._cross_encoder.raw_text_dict[i]) for i in candidates]
-            # Same pairs and predict method as the reference scorer, grouped for throughput.
-            values = (
-                self._cross_encoder.model.predict(
-                    pairs, batch_size=r.batch_size, show_progress_bar=False
-                )
-                if pairs
-                else []
+            # MiniLM reads the query and each shortlisted paper together.
+            candidates = [i for i, _ in self.retrieve(text, "hybrid")]
+            return self._rerank(text, candidates)
+        raise ValueError(f"Unknown paper retrieval method: {method}")
+
+    def _rerank(self, text, candidates):
+        """Batch the same query and paper pairs used by the homework cross-encoder."""
+        if not candidates:
+            return []
+        settings = self.settings.retrieval
+        if self._cross_encoder is None:
+            self._cross_encoder = reference_cross_encoder(self.settings, self.documents)
+            self.model_revisions["cross_encoder"] = cached_model_revision(
+                settings.cross_encoder_model, settings.cross_encoder_revision
             )
-            return sorted(
-                zip(candidates, map(float, values), strict=True),
-                key=lambda pair: (-pair[1], pair[0]),
+        pairs = [(text, self._cross_encoder.raw_text_dict[i]) for i in candidates]
+        scores = self._cross_encoder.model.predict(
+            pairs, batch_size=settings.batch_size, show_progress_bar=False
+        )
+        # Each predicted score corresponds to one paper in the input batch.
+        ranked = zip(candidates, map(float, scores), strict=True)
+        return sorted(ranked, key=lambda pair: (-pair[1], pair[0]))
+
+    def _direct(self, ranked, entity, targets, aggregation):
+        """Group supporting papers by eligible candidate, then score each group."""
+        supports = defaultdict(dict)
+        for row, paper_score in ranked:
+            links = self.documents[row].entity_ids
+            # A semantically similar paper can lack the actual query entity.
+            # Free-text mechanism searches have no required entity link.
+            if entity and entity.id not in links:
+                continue
+            for eid in links:
+                candidate = self.registry.entities[eid]
+                if candidate.kind in targets and self.candidate_allowed(candidate):
+                    # One key per paper prevents repeated mentions adding extra votes.
+                    supports[eid][row] = paper_score
+
+        scores = {}
+        for eid, papers in supports.items():
+            # In the main experiment one candidate inherits its best paper score.
+            scores[eid] = aggregate(
+                papers.values(), aggregation, self.settings.retrieval.aggregation_top_n
             )
-        return [(i, combined[i]) for i in candidates]
+        return scores, supports
+
+    def _random(self, query, entity, targets):
+        """Give every eligible result a reproducible draw, even with no papers."""
+        seed_text = f"{self.settings.retrieval.seed}:{query}"
+        seed = int(hashlib.sha256(seed_text.encode()).hexdigest()[:16], 16)
+        rng = np.random.default_rng(seed)
+        ids = set()
+        for kind in targets:
+            ids.update(self.candidate_ids(kind))
+        if entity:
+            ids.discard(entity.id)
+        # Sorting first gives the same random draw to each ID on every machine.
+        return {eid: float(rng.random()) for eid in sorted(ids)}
 
     def _abc(self, entity, target_kinds):
         """Score indirect A-to-B-to-C associations using shared non-entity MeSH terms.
@@ -388,101 +414,46 @@ class SearchEngine:
             feasibility=feasibility,
             aggregation=aggregation,
         )
-        aggregation = request.aggregation or self.settings.retrieval.aggregation
         query = request.query.strip()
-        # Step 1: resolve typed entity queries; mechanism direction leaves free text available.
-        kind = {"disease-to-drug": "disease", "drug-to-disease": "drug"}.get(direction)
+        kind, targets = DIRECTIONS[request.direction]
         entity = self.registry.resolve(query, kind)
         if kind and entity is None:
             raise ValueError(f"Query is unknown or ambiguous as a {kind}; add an explicit alias")
-        targets = (
-            {"drug"}
-            if direction == "disease-to-drug"
-            else ({"disease"} if direction == "drug-to-disease" else {"drug", "disease"})
-        )
-        warnings = []
+
+        # Random draws and indirect MeSH links are baselines. Only direct methods
+        # start with ranked papers and apply a user-selected aggregation rule.
+        aggregation = None
         paper_ranks = {}
-        # Step 2: baselines and direct retrieval have different ways to propose candidates.
         if method == "random":
-            seed = int(
-                hashlib.sha256(f"{self.settings.retrieval.seed}:{query}".encode()).hexdigest()[:16],
-                16,
-            )
-            rng = np.random.default_rng(seed)
-            ids = sorted(set().union(*(self.candidate_ids(t) for t in targets)))
-            scores = {eid: float(rng.random()) for eid in ids if not entity or eid != entity.id}
+            scores = self._random(query, entity, targets)
             supports = {}
         elif method == "abc":
             scores, supports = self._abc(entity, targets)
         else:
-            # Expand a known entity query with its aliases before retrieving papers.
+            aggregation = request.aggregation or self.settings.retrieval.aggregation
             text = query_text(entity) if entity else query
             ranked = self.retrieve(text, method)
-            paper_ranks = {i: rank for rank, (i, _) in enumerate(ranked, 1)}
-            # Store one score per candidate/paper so repeated mentions do not double-count a paper.
-            supports = defaultdict(dict)
-            for i, score in ranked:
-                doc = self.documents[i]
-                # Retrieval must support the queried entity, not just another paper's similar topic.
-                if entity and entity.id not in doc.entity_ids:
-                    continue
-                for eid in doc.entity_ids:
-                    candidate = self.registry.entities[eid]
-                    if candidate.kind in targets and self.candidate_allowed(candidate):
-                        supports[eid][i] = score
-            r = self.settings.retrieval
-            # Step 3: collapse paper scores into one score per candidate entity.
-            scores = {
-                eid: aggregate(list(docs.values()), aggregation, r.aggregation_top_n)
-                for eid, docs in supports.items()
-            }
+            paper_ranks = {row: rank for rank, (row, _) in enumerate(ranked, 1)}
+            scores, supports = self._direct(ranked, entity, targets, aggregation)
+
+        # Remove the query itself before finding the normalization bounds.
         if entity:
             scores.pop(entity.id, None)
-        # Normalize each method's evidence scale before applying a common feasibility weight.
-        # Step 4: put each method's entity scores on a within-query scale before BBB adjustments.
-        high = max(scores.values(), default=0)
         low = min(scores.values(), default=0)
-        results = []
-        for eid, raw_score in scores.items():
-            candidate = self.registry.entities[eid]
-            # Preserve ordering when the supplied BM25/LM scores are all negative.
-            # Raw reference scores remain available on each supporting Evidence record.
-            if high > 0:
-                base = raw_score / high
-            elif high > low:
-                base = (raw_score - low) / (high - low)
-            else:
-                base = 1.0
-            adjustment = 0.0
-            # Step 5: identify the drug/disease roles consistently in either search direction.
-            if feasibility:
-                drug = candidate if candidate.kind == "drug" else entity
-                disease = entity if candidate.kind == "drug" else candidate
-                if drug and disease and disease.cns:
-                    adjustment = {"positive": 1, "negative": -1}.get(
-                        drug.bbb, 0
-                    ) * self.settings.retrieval.bbb_weight
-            results.append(
-                SearchResult(
-                    entity=candidate,
-                    raw_score=raw_score,
-                    score=base + adjustment,
-                    retrieval_score=base,
-                    feasibility_adjustment=adjustment,
-                    evidence_count=len(supports.get(eid, {})),
-                    evidence=[],
+        high = max(scores.values(), default=0)
+        results = self._rank_entities(entity, scores, supports, low, high, feasibility)
+
+        # Sort all candidates first. Extract excerpts only for those the user sees.
+        top = results[:k]
+        for result in top:
+            papers = supports.get(result.entity.id, {})
+            ordered = sorted(papers.items(), key=lambda item: (-item[1], item[0]))
+            for row, score in ordered[: self.settings.retrieval.evidence_per_entity]:
+                result.evidence.append(
+                    self._evidence(row, score, entity, query, result.entity, paper_ranks.get(row))
                 )
-            )
-        # Final entity ties break by canonical ID to keep repeated searches deterministic.
-        results.sort(key=lambda result: (-result.score, result.entity.id))
-        for result in results[:k]:
-            papers = sorted(
-                supports.get(result.entity.id, {}).items(), key=lambda item: (-item[1], item[0])
-            )
-            result.evidence = [
-                self._evidence(i, score, entity, query, result.entity, paper_ranks.get(i))
-                for i, score in papers[: self.settings.retrieval.evidence_per_entity]
-            ]
+
+        warnings = []
         if feasibility:
             warnings.append("BBB labels are retrospective; unknown/conflicting labels are neutral.")
         if entity and not self._entity_docs[entity.id]:
@@ -495,40 +466,65 @@ class SearchEngine:
             method=method,
             resolved_entity=entity.id if entity else None,
             query_entity=entity,
-            aggregation=None if method in {"abc", "random"} else aggregation,
+            aggregation=aggregation,
             candidate_count=len(results),
             max_raw_score=high,
             min_raw_score=low,
-            results=results[:k],
+            results=top,
             warnings=warnings,
         )
 
+    def _rank_entities(self, entity, scores, supports, low, high, feasibility):
+        """Keep the retrieval score and optional BBB change visible separately."""
+        results = []
+        for eid, raw_score in scores.items():
+            candidate = self.registry.entities[eid]
+            base = scale_score(raw_score, low, high)
+            adjustment = 0.0
+            if feasibility:
+                adjustment = bbb_adjustment(entity, candidate, self.settings.retrieval.bbb_weight)
+            results.append(
+                SearchResult(
+                    entity=candidate,
+                    raw_score=raw_score,
+                    score=base + adjustment,
+                    retrieval_score=base,
+                    feasibility_adjustment=adjustment,
+                    evidence_count=len(supports.get(eid, {})),
+                    evidence=[],
+                )
+            )
+        # Canonical IDs make ties deterministic, even for the all-equal case.
+        return sorted(results, key=lambda result: (-result.score, result.entity.id))
+
     def _evidence(self, i, score, entity, query, candidate, paper_rank):
-        """Prefer paired mentions. State which names the displayed excerpt actually contains."""
+        """Choose an actual abstract sentence and describe its visible mentions."""
         doc = self.documents[i]
-
-        def names(item):
-            if not item:
-                return [normalize(query)]
-            return [
-                normalize(v)
-                for v in [item.name, *item.aliases]
-                if v not in item.identifiers.get("drugbank", []) and normalize(v)
-            ]
-
-        q, c = names(entity), names(candidate)
+        query_names = literature_names(entity) if entity else [query]
+        q = [normalize(name) for name in query_names]
+        c = [normalize(name) for name in literature_names(candidate)]
         terms = set((q[0] + " " + c[0]).split())
 
         def matches(sentence):
             text = " " + normalize(sentence) + " "
-            left = any(f" {name} " in text for name in q)
-            right = any(f" {name} " in text for name in c)
+            # Surround names with spaces so we only count whole words.
+            left = any(f" {name} " in text for name in q if name)
+            right = any(f" {name} " in text for name in c if name)
             drug = left if entity and entity.kind == "drug" else right
+            # max() checks the tuple left to right. Both names win, then a drug mention.
             return left and right, drug, right, left, len(terms.intersection(text.split()))
 
         sentences = re.split(r"(?<=[.!?])\s+", doc.abstract)
         snippet = max(sentences, key=matches, default=doc.abstract)[:700]
-        both, _, right, left, _ = matches(snippet)
+        # A name may occur after character 700 or only in the title or metadata.
+        # Report exactly what the shortened excerpt still contains.
+        _, _, right, left, _ = matches(snippet)
+        match = {
+            (True, True): "both",
+            (True, False): "query",
+            (False, True): "candidate",
+            (False, False): "neither",
+        }
         return Evidence(
             document_id=doc.id,
             title=doc.title,
@@ -537,11 +533,5 @@ class SearchEngine:
             score=float(score),
             snippet=snippet,
             paper_rank=paper_rank,
-            excerpt_match="both"
-            if both
-            else "query"
-            if left
-            else "candidate"
-            if right
-            else "neither",
+            excerpt_match=match[left, right],
         )

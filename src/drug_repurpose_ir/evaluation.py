@@ -50,13 +50,16 @@ def ranking_metrics(ranked: list[str], judgments: dict[str, int], ks: list[int])
     metrics = {}
     ranked_relevances = [int(eid in positive) for eid in ranked]
     ideal_relevances = sorted(judgments.values(), reverse=True)
+    # Positions start at one. With the first hit at rank 3, MRR is zero
+    # at k=1 and 1/3 at k=3 or higher.
+    first_hit = next((rank for rank, hit in enumerate(ranked_relevances, 1) if hit), None)
     for k in ks:
         top = ranked[:k]
         # Binary gains count known positives; judged negatives and unknowns both contribute zero.
-        hits = [int(eid in positive) for eid in top]
+        hits = ranked_relevances[:k]
         map_value, ndcg_value = reference_metrics(ranked_relevances, ideal_relevances, k)
         metrics[f"recall@{k}"] = sum(hits) / len(positive)
-        metrics[f"mrr@{k}"] = next((1 / (i + 1) for i, hit in enumerate(hits) if hit), 0.0)
+        metrics[f"mrr@{k}"] = 1 / first_hit if first_hit and first_hit <= k else 0.0
         metrics[f"map@{k}"] = map_value
         metrics[f"ndcg@{k}"] = ndcg_value
         metrics[f"unjudged@{k}"] = (
@@ -109,7 +112,7 @@ def pair_judgments(rows, settings):
     Returns:
         (labels, exclusions), where labels maps (drug_id, disease_id) to 0/1.
     """
-    groups = defaultdict(list)
+    groups = defaultdict(set)
     excluded = defaultdict(int)
     temporal = settings.evaluation.mode == "temporal-repurposing"
     cutoff = (
@@ -124,11 +127,10 @@ def pair_judgments(rows, settings):
             if row.confirmed_date <= cutoff or row.prior_indication_date > cutoff:
                 excluded["outside_temporal_split"] += 1
                 continue
-        groups[(row.drug_id, row.disease_id)].append(row)
+        groups[(row.drug_id, row.disease_id)].add(row.relevance)
     labels = {}
     # Collapse repeated source rows only when they agree on binary relevance.
-    for pair, evidence in groups.items():
-        values = {row.relevance for row in evidence}
+    for pair, values in groups.items():
         if len(values) != 1:
             excluded["conflicting_pair_outcomes"] += 1
         else:
@@ -160,47 +162,9 @@ def paired_metrics(rows, comparison, baseline, settings):
     return result
 
 
-def evaluate(settings, methods=None, directions=None, output: Path | None = None, max_queries=None):
-    """Run a fixed entity-query benchmark and persist inspectable results.
-
-    Args:
-        settings: Corpus/index, scoring, cutoff, and metric settings.
-        methods: Method variants; append +feasibility to enable BBB reranking.
-        directions: Supported entity search directions, or None for both.
-        output: New run directory; None creates a UTC-timestamped directory.
-        max_queries: Optional stable-sorted prefix for smoke tests, not a sample.
-
-    Returns:
-        Path to the completed run directory.
-
-    Queries without positives are excluded. Each remaining query records all
-    judged positives and separate eligibility/corpus/co-occurrence coverage.
-    Every method uses the same selected queries and judgments. Aggregates are
-    macro means by direction and jointly; paired deltas compare against BM25
-    when it is included. BBB rate summaries apply only to CNS disease queries.
-
-    Outputs include summary/config JSON, per-query CSV, complete ranked results,
-    a query manifest, a short README, and the runs/LATEST pointer. Existing run
-    summaries are not overwritten. Neural methods may load/download their models.
-
-    Raises:
-        ValueError: Methods/directions, labels, dates, index, or run destination
-            are unusable for the requested evaluation.
-    """
-    if output is not None and (output / "summary.json").exists():
-        raise ValueError(f"Evaluation output already exists: {output}; choose a new directory")
-    # Validate method names before an expensive model-backed benchmark starts.
-    methods = methods or ["random", "bm25", "bm25+feasibility", "abc"]
-    allowed = {"random", "dense", "hybrid", "cross-encoder", "abc"} | LEXICAL_METHODS
-    for variant in methods:
-        if variant.removesuffix("+feasibility") not in allowed:
-            raise ValueError(f"Unknown evaluation method: {variant}")
-    if len(set(methods)) != len(methods):
-        raise ValueError("Duplicate evaluation methods")
-    directions = directions or ["disease-to-drug", "drug-to-disease"]
-    if set(directions) - {"disease-to-drug", "drug-to-disease"}:
-        raise ValueError("Evaluation supports disease-to-drug and drug-to-disease")
-    engine = SearchEngine(settings)
+def build_queries(engine, directions, max_queries=None):
+    """Build one answer key for every method and record coverage separately."""
+    settings = engine.settings
     rows = [
         Judgment.model_validate(r) for r in read_jsonl(settings.paths.processed / "judgments.jsonl")
     ]
@@ -210,6 +174,14 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
             "No usable judgments. Temporal evaluation requires verified dated outcomes; "
             "repoDB alone cannot supply them. Add local/judgments.jsonl or use indication-recovery."
         )
+    # Verify prior indications once for the entire label set, before scoring.
+    if settings.evaluation.mode == "temporal-repurposing":
+        for row in rows:
+            if (row.drug_id, row.disease_id) in labels and row.prior_indication:
+                prior = engine.registry.resolve(row.prior_indication, "disease")
+                if prior and prior.id == row.disease_id:
+                    raise ValueError("Temporal judgment prior_indication equals its target disease")
+
     # One pair supplies a disease query label and a reverse drug query label.
     queries = defaultdict(dict)
     for (drug, disease), rel in labels.items():
@@ -225,6 +197,11 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
         selected = selected[:max_queries]
     if not selected:
         raise ValueError("No queries with positive judgments remain")
+    # Approval depends on the candidate and cutoff. Compute each set just once.
+    eligible_ids = {
+        "disease-to-drug": engine.candidate_ids("drug"),
+        "drug-to-disease": engine.candidate_ids("disease"),
+    }
     query_manifest = []
     for (direction, query_id), judgments in selected:
         query_entity = engine.registry.entities[query_id]
@@ -237,22 +214,13 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
                 exclusions.get("query_drug_not_approved_as_of_cutoff", 0) + 1
             )
             continue
-        if settings.evaluation.mode == "temporal-repurposing":
-            # A claimed prior different indication must not merely repeat the target disease.
-            for row in rows:
-                if (row.drug_id, row.disease_id) in labels and row.prior_indication:
-                    prior = engine.registry.resolve(row.prior_indication, "disease")
-                    if prior and prior.id == row.disease_id:
-                        raise ValueError(
-                            "Temporal judgment prior_indication equals its target disease"
-                        )
         # Preserve all scoped positives, then report eligibility/coverage as separate diagnostics.
         positives = {i for i, rel in judgments.items() if rel}
-        eligible = positives & engine.candidate_ids(
-            "drug" if direction == "disease-to-drug" else "disease"
-        )
-        covered = {i for i in positives if engine._entity_docs[i]}
-        direct = {i for i in positives if engine._entity_docs[i] & engine._entity_docs[query_id]}
+        eligible = positives & eligible_ids[direction]
+        docs = engine._entity_docs
+        covered = {eid for eid in positives if docs[eid]}
+        # Two entities can each have papers but never appear together in one.
+        direct = {eid for eid in covered if docs[eid] & docs[query_id]}
         query_manifest.append(
             {
                 "direction": direction,
@@ -268,50 +236,59 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
         )
     if not query_manifest:
         raise ValueError("No eligible dated queries remain")
-    # All variants below share the exact same query manifest and judgment denominator.
+    return query_manifest, exclusions
+
+
+def score_query(response, question, ks):
+    """Compare final entity IDs to the answer key after search has finished."""
+    ranked = [result.entity.id for result in response.results]
+    metrics = ranking_metrics(ranked, question["judgments"], ks)
+    for k in ks:
+        # Even perfect paper ranking cannot recover a blocked or unlinked pair.
+        reachable = question["relevant_eligible_direct"]
+        metrics[f"direct_ceiling@{k}"] = min(k, reachable) / question["relevant_total"]
+        metrics[f"empty@{k}"] = int(not ranked)
+
+        # Only a CNS disease query returns a list of drugs to check for BBB status.
+        if response.direction == "disease-to-drug" and response.query_entity.cns:
+            labels = [result.entity.bbb for result in response.results[:k]]
+            missing = sum(label in (None, "conflicting") for label in labels)
+            metrics[f"non_bbb@{k}"] = labels.count("negative") / len(labels) if labels else 0.0
+            metrics[f"unknown_bbb@{k}"] = missing / len(labels) if labels else 0.0
+    return metrics
+
+
+def run_methods(engine, methods, query_manifest):
+    """Run each variant on identical queries. Keep both metrics and full evidence."""
+    ks = engine.settings.evaluation.ks
     per_query, rankings = [], []
     for variant in methods:
+        # A suffix switches on BBB after retrieval. The paper ranker stays the same.
         method = variant.removesuffix("+feasibility")
-        feasibility = variant.endswith("+feasibility")
-        for q in query_manifest:
+        for question in query_manifest:
             response = engine.search(
-                q["query_id"],
-                q["direction"],
-                method,
-                min(max(settings.evaluation.ks), 100),
-                feasibility,
+                question["query_id"],
+                direction=question["direction"],
+                method=method,
+                k=max(ks),
+                feasibility=variant.endswith("+feasibility"),
             )
-            ranked = [result.entity.id for result in response.results]
-            # Evaluate final entity IDs, not paper IDs or raw model scores.
-            metrics = ranking_metrics(ranked, q["judgments"], settings.evaluation.ks)
-            for k in settings.evaluation.ks:
-                metrics[f"empty@{k}"] = int(not ranked)
-                metrics[f"direct_ceiling@{k}"] = (
-                    min(k, q["relevant_eligible_direct"]) / q["relevant_total"]
-                )
-            entity = engine.registry.entities[q["query_id"]]
-            if q["direction"] == "disease-to-drug" and entity.cns:
-                for k in settings.evaluation.ks:
-                    top = response.results[:k]
-                    metrics[f"non_bbb@{k}"] = (
-                        (sum(r.entity.bbb == "negative" for r in top) / len(top)) if top else 0.0
-                    )
-                    metrics[f"unknown_bbb@{k}"] = (
-                        (sum(r.entity.bbb in (None, "conflicting") for r in top) / len(top))
-                        if top
-                        else 0.0
-                    )
-            per_query.append(
+            # CSV stores scalar values. The full answer key lives in queries.jsonl.
+            row = {key: value for key, value in question.items() if key != "judgments"}
+            per_query.append({"method": variant, **row, **score_query(response, question, ks)})
+            rankings.append(
                 {
+                    **response.model_dump(mode="json"),
                     "method": variant,
-                    **{key: value for key, value in q.items() if key != "judgments"},
-                    **metrics,
+                    "query_id": question["query_id"],
                 }
             )
-            rankings.append(
-                {**response.model_dump(mode="json"), "method": variant, "query_id": q["query_id"]}
-            )
         print(f"Evaluated {variant}: {len(query_manifest)} queries", flush=True)
+    return per_query, rankings
+
+
+def summarize(per_query, methods, directions, settings):
+    """Report means and paired differences. Each query gets one vote."""
     # Some diagnostics apply only to CNS queries, so discover the union of recorded metrics.
     metric_keys = sorted({key for row in per_query for key in row if "@" in key})
     # Macro means give equal weight to queries, not to individual relevant pairs.
@@ -359,6 +336,15 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
             paired_by_direction[f"{comparison} minus {base}"] = paired_metrics(
                 per_query, comparison, base, settings
             )
+    return summary, paired, paired_by_direction
+
+
+def save_run(engine, output, query_manifest, exclusions, per_query, rankings, methods, directions):
+    """Write a self-contained record of the inputs, software, answers and scores."""
+    summary, paired, paired_by_direction = summarize(
+        per_query, methods, directions, engine.settings
+    )
+    settings = engine.settings
     # Use a new UTC-named run folder by default; never overwrite an earlier summary.
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     output = output or settings.paths.runs / stamp
@@ -427,6 +413,53 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
     # LATEST is a text pointer, not a directory containing another copy of the run.
     atomic_text(settings.paths.runs / "LATEST", str(output.resolve()) + "\n")
     return output
+
+
+def evaluate(settings, methods=None, directions=None, output: Path | None = None, max_queries=None):
+    """Run a fixed entity-query benchmark and persist inspectable results.
+
+    Args:
+        settings: Corpus/index, scoring, cutoff, and metric settings.
+        methods: Method variants; append +feasibility to enable BBB reranking.
+        directions: Supported entity search directions, or None for both.
+        output: New run directory; None creates a UTC-timestamped directory.
+        max_queries: Optional stable-sorted prefix for smoke tests, not a sample.
+
+    Returns:
+        Path to the completed run directory.
+
+    Queries without positives are excluded. Each remaining query records all
+    judged positives and separate eligibility/corpus/co-occurrence coverage.
+    Every method uses the same selected queries and judgments. Aggregates are
+    macro means by direction and jointly; paired deltas compare against BM25
+    when it is included. BBB rate summaries apply only to CNS disease queries.
+
+    Outputs include summary/config JSON, per-query CSV, complete ranked results,
+    a query manifest, a short README, and the runs/LATEST pointer. Existing run
+    summaries are not overwritten. Neural methods may load/download their models.
+
+    Raises:
+        ValueError: Methods/directions, labels, dates, index, or run destination
+            are unusable for the requested evaluation.
+    """
+    if output is not None and (output / "summary.json").exists():
+        raise ValueError(f"Evaluation output already exists: {output}; choose a new directory")
+    # Validate method names before an expensive model-backed benchmark starts.
+    methods = methods or ["random", "bm25", "bm25+feasibility", "abc"]
+    allowed = {"random", "dense", "hybrid", "cross-encoder", "abc"} | LEXICAL_METHODS
+    for variant in methods:
+        if variant.removesuffix("+feasibility") not in allowed:
+            raise ValueError(f"Unknown evaluation method: {variant}")
+    if len(set(methods)) != len(methods):
+        raise ValueError("Duplicate evaluation methods")
+    directions = directions or ["disease-to-drug", "drug-to-disease"]
+    if set(directions) - {"disease-to-drug", "drug-to-disease"}:
+        raise ValueError("Evaluation supports disease-to-drug and drug-to-disease")
+    engine = SearchEngine(settings)
+    # The retrieval engine sees query IDs, never the answer key.
+    queries, exclusions = build_queries(engine, directions, max_queries)
+    per_query, rankings = run_methods(engine, methods, queries)
+    return save_run(engine, output, queries, exclusions, per_query, rankings, methods, directions)
 
 
 def package_versions():

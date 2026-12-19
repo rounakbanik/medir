@@ -37,7 +37,10 @@ def inspect_pair(engine, request):
     right = engine._entity_docs[candidate.id]
     shared = left & right
     ranked = engine.retrieve(query_text(query), request.method)
-    matches = [(i, score, n) for n, (i, score) in enumerate(ranked, 1) if i in shared]
+    # Keep paper order so the example is the highest-ranked shared paper.
+    matches = [i for i, _ in ranked if i in shared]
+    # Search a little deeper than the displayed list to explain cutoff misses.
+    # The engine reuses the paper ranking above from its cache.
     result = engine.search(
         request.query,
         request.direction,
@@ -49,6 +52,7 @@ def inspect_pair(engine, request):
     position = next(
         (n for n, r in enumerate(result.results, 1) if r.entity.id == candidate.id), None
     )
+    # Report only the first failed check. A blocked drug can still have papers.
     allowed = engine.candidate_allowed(candidate)
     if not allowed:
         reason = "approval"
@@ -60,7 +64,11 @@ def inspect_pair(engine, request):
         reason = "cutoff"
     else:
         reason = "returned"
-    example = engine.documents[matches[0][0] if matches else min(shared)] if shared else None
+    example = None
+    if shared:
+        # If the pool missed every shared paper, show a stable corpus example.
+        index = matches[0] if matches else min(shared)
+        example = engine.documents[index]
     return {
         "candidate": candidate,
         "query": query,

@@ -386,3 +386,36 @@ def test_literal_id_snippets_use_resolved_names(corpus):
     assert answer.results == engine.search("Brain disease").results
     assert answer.query_entity.name == "Brain disease"
     assert answer.results[0].evidence[0].excerpt_match in {"both", "candidate", "query"}
+
+
+def test_partial_ingredient_match_needs_review(team):
+    """A longer ingredient name is a suggestion, while the pair label stays positive."""
+    from drug_repurpose_ir.ingestion import table_rows
+
+    ingest(team)
+    processed = team.paths.processed
+    drugs = {r["drug_id"]: r for r in table_rows(processed / "drugs.csv")}
+    assert drugs["DB2"]["possible_ingredients"] == "BETA SALT"
+    assert drugs["DB2"]["approval_match"] == "unknown"
+    pair = next(row for row in table_rows(processed / "pairs.csv") if row["drug_id"] == "DB2")
+    assert pair["primary"] == "relevant"
+    assert "no_exact_FDA_match" in pair["flags"]
+
+
+def test_pair_inspection_distinguishes_retrieval_depth_from_display_limit(corpus, monkeypatch):
+    pytest.importorskip("fastapi")
+    from drug_repurpose_ir.api import TraceRequest, inspect_pair
+
+    engine = SearchEngine(corpus)
+    request = TraceRequest(query="Brain disease", candidate="Beta", k=1)
+    pool = [(0, 10.0)]
+    monkeypatch.setattr(engine, "retrieve", lambda text, method: pool)
+    # Beta has one shared paper. First the paper misses the pool, then the
+    # drug misses the top one, then the user asks to see two results.
+    missing = inspect_pair(engine, request)
+    assert missing["reason"] == "pool" and missing["example"]["id"] == "p2"
+    pool.append((1, 4.0))
+    below = inspect_pair(engine, request)
+    assert below["reason"] == "cutoff" and below["position"] == 2
+    request.k = 2
+    assert inspect_pair(engine, request)["reason"] == "returned"

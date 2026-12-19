@@ -37,16 +37,22 @@ def main():
         parser.error(f"{run} already exists. Choose another --name.")
     config = ["--config", str(args.config)]
     cli = ["-m", "drug_repurpose_ir.cli"]
+    # 1. Turn the source files into papers, entities and separate answer keys.
     if not args.skip_prepare:
         execute(*cli, "prepare", *config)
+    # 2. Build or reuse the word index and the aligned paper vectors.
     extra = ["--embedding-device", args.embedding_device] if args.embedding_device else []
     execute(*cli, "index", *config, "--dense", *extra)
+    # 3. Ask each ranker the same questions and save its ordered answers.
     methods = METHODS.removesuffix(",cross-encoder") if args.skip_cross else METHODS
     execute(*cli, "evaluate", *config, "--methods", methods, "--output", run)
+    # 4. Trace missed pairs and verify the numbers before drawing the figures.
+    # --publish updates the local Benchmark tab. It sends nothing to GitHub.
     scripts = Path(__file__).resolve().parent
     execute(scripts / "analyze_run.py", run, *config, "--publish")
     execute(scripts / "verify_intervals.py", run / "results")
     execute(scripts / "figures.py", run / "results")
+    # 5. The private review contains source details. The replay uses IDs and scores.
     execute(scripts / "review_app.py", run / "review", *config)
     execute(scripts / "replay.py", run)
     print(f"Local study and review files are under {run}")

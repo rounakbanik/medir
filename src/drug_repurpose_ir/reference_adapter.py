@@ -35,6 +35,9 @@ def build_reference_index(settings, documents):
     from .ir.indexing import Indexer, IndexType
 
     target = settings.paths.index
+    # A paper keeps its PubMed ID in documents.jsonl. The homework index
+    # expects an integer, so we hand it the position of that same paper.
+    # Only the lexical version appends MeSH headings to title and abstract.
     corpus = target / "corpus.jsonl"
     write_jsonl(
         corpus,
@@ -124,6 +127,8 @@ def reference_vector_ranker(settings, embeddings, revision=None):
         if not isinstance(cached, str):
             raise ValueError("The embedding model snapshot is not cached; run index --dense")
         model_path = str(Path(cached).parent)
+    # Vector row 0 points to lexical docid 0, row 1 to docid 1, and so on.
+    # This shared numbering lets hybrid search combine two lists of paper IDs.
     ranker = VectorRanker(model_path, embeddings, list(range(len(embeddings))))
     ranker.biencoder_model.to(r.device)
     ranker.biencoder_model.max_seq_length = r.max_sequence_length

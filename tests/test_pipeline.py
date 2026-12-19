@@ -239,3 +239,73 @@ def test_api_validation_and_search(corpus):
         client.post("/search", json={"query": "Brain disease", "method": "typo"}).status_code == 422
     )
     assert client.get("/entities?kind=disease").status_code == 200
+
+
+def test_first_hit_counts_only_at_or_after_its_rank():
+    """Both an unknown and a judged negative occupy a rank before the first hit."""
+    scores = ranking_metrics(["unknown", "negative", "hit"], {"negative": 0, "hit": 1}, [1, 2, 3])
+    assert scores["mrr@1"] == scores["mrr@2"] == 0
+    assert scores["mrr@3"] == pytest.approx(1 / 3)
+    assert scores["unjudged@3"] == pytest.approx(1 / 3)
+
+
+def test_ranking_with_negative_and_tied_scores(corpus, monkeypatch):
+    """Show the exact order and evidence when all paper scores are nonpositive."""
+    engine = SearchEngine(corpus)
+    # Beta and Alpha tie. A high-scoring Alpha paper about another disease
+    # must not count as evidence or affect this query's normalization.
+    pool = [(4, 9.0), (1, -2.0), (0, -2.0), (2, -4.0)]
+    monkeypatch.setattr(engine, "retrieve", lambda text, method: pool)
+    results = engine.search("Brain disease").results
+    assert [(r.entity.name, r.retrieval_score) for r in results] == [
+        ("Alpha", 1.0),
+        ("Beta", 1.0),
+        ("Unknown", 0.0),
+    ]
+    assert results[0].evidence_count == 1
+    assert results[0].evidence[0].paper_rank == 3
+    assert results[0].evidence[0].score == -2.0
+    pool.pop()
+    assert [r.score for r in engine.search("Brain disease").results] == [1.0, 1.0]
+
+
+def test_dense_is_independent_and_hybrid_reuses_its_ranking(corpus, monkeypatch):
+    """Dense retrieval needs no lexical call. Fusion and reranking reuse the pool."""
+    from unittest.mock import Mock
+
+    engine = SearchEngine(corpus)
+    vector = Mock()
+    vector.query.return_value = [(1, 0.5), (0, 0.5)]
+    monkeypatch.setattr(engine, "_load_vector_ranker", lambda: vector)
+    lexical = Mock(return_value=[(1, 8.0)])
+    monkeypatch.setattr("drug_repurpose_ir.engine.lexical_query", lexical)
+    text = "Brain disease"
+    assert engine.retrieve(text, "dense") == [(0, 0.5), (1, 0.5)]
+    lexical.assert_not_called()
+
+    # Paper 1 gets a contribution from both lists, so fusion moves it first.
+    assert engine.retrieve(text, "hybrid")[0] == (1, pytest.approx(1 / 61 + 1 / 62))
+    scorer = Mock(raw_text_dict={0: "alpha", 1: "beta"})
+    scorer.model.predict.return_value = [0.1, 0.9]
+    monkeypatch.setattr(engine, "_cross_encoder", scorer)
+    assert engine.retrieve(text, "cross-encoder") == [(0, 0.9), (1, 0.1)]
+    assert scorer.model.predict.call_args.args[0] == [(text, "beta"), (text, "alpha")]
+    lexical.assert_called_once()
+    vector.query.assert_called_once_with(text)
+
+
+def test_excerpt_flags_only_the_visible_names(corpus):
+    """Paper-level links need not be visible in the displayed 700 characters."""
+    engine = SearchEngine(corpus)
+    paper = engine.documents[0]
+    paper.abstract = "Brain disease " + "word " * 150 + "Alpha."
+    alpha = next(r for r in engine.search("Brain disease").results if r.entity.name == "Alpha")
+    assert alpha.evidence[0].excerpt_match == "query"
+    assert len(alpha.evidence[0].snippet) == 700
+    assert "Alpha" not in alpha.evidence[0].snippet
+    paper.abstract = "Background. Alpha in brain disease. Additional context."
+    # This is a free-text term in the indexed paper, not an entity alias.
+    free = engine.search("trial", direction="mechanism", feasibility=True)
+    assert free.query_entity is None
+    assert {r.entity.name for r in free.results} == {"Brain disease", "Alpha"}
+    assert all(r.feasibility_adjustment == 0 for r in free.results)

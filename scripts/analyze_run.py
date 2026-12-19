@@ -33,6 +33,7 @@ def rank_ids(response):
 
 
 def main_tables(summary, queries, responses, study, out):
+    """Export means, paired intervals and a replay using only IDs and judgments."""
     data = summary["metrics"]
     fields = []
     for method, metrics in data.items():
@@ -268,136 +269,109 @@ def review(settings, engine, focus, queries, responses, folder):
     return pairs
 
 
-def diagnose(engine, study, queries, responses, out, folder, focus):
-    """Assign exactly one loss stage to each positive at k=10 in both directions."""
+def trace_pair(engine, ent, eid, direction, variant, pool, ranking):
+    """Follow one known positive from eligibility to its final rank."""
     docs = engine._entity_docs
-    errors, forward, weight_rows, tests, delta = [], [], [], [], []
-    settings = engine.settings
-    r = settings.retrieval
-    methods = [m for m in DIRECT if m in study["metrics"]]
-    for (direction, qid), q in queries.items():
-        ent = engine.registry.entities[qid]
-        positive = [i for i, v in q["judgments"].items() if v]
-        for method in methods:
-            pool = engine.retrieve(query_text(ent), method)
-            for variant in [method, method + "+feasibility"]:
-                if variant not in study["metrics"]:
-                    continue
-                response = responses[variant, direction, qid]
-                ranking = rank_ids(response)
-                for eid in positive:
-                    candidate = engine.registry.entities[eid]
-                    eligible = engine.candidate_allowed(candidate)
-                    common = docs[qid] & docs[eid]
-                    in_pool = [
-                        (idx, position)
-                        for position, (idx, _) in enumerate(pool, 1)
-                        if idx in common
-                    ]
-                    position = ranking.index(eid) + 1 if eid in ranking else None
-                    if not eligible:
-                        reason = "no_approval_match"
-                    elif not common:
-                        reason = "no_linked_paper"
-                    elif not in_pool:
-                        reason = "outside_paper_pool"
-                    elif position is None or position > 10:
-                        reason = "below_entity_cutoff"
-                    else:
-                        reason = "hit"
-                    if bool(position) and (not eligible or not in_pool):
-                        raise ValueError("Run and loaded evidence disagree")
-                    idx = in_pool[0][0] if in_pool else min(common, default=None)
-                    errors.append(
-                        dict(
-                            method=variant,
-                            direction=direction,
-                            query=ent.name,
-                            candidate=candidate.name,
-                            query_id=qid,
-                            candidate_id=eid,
-                            eligible=eligible,
-                            shared=len(common),
-                            in_pool=len(in_pool),
-                            first_paper_rank=in_pool[0][1] if in_pool else "",
-                            example_pmid=engine.documents[idx].id[7:] if idx is not None else "",
-                            rank=position or (">20" if eligible and in_pool else ""),
-                            outcome=reason,
-                        )
-                    )
-        if direction != FORWARD:
-            continue
-        forward.append(q)
-        before = rank_ids(responses[focus, direction, qid])
-        after = rank_ids(responses[focus + "+feasibility", direction, qid])
-        base = ranking_metrics(before, q["judgments"], [10])
-        adjusted = ranking_metrics(after, q["judgments"], [10])
-        delta.append(
-            dict(
-                disease=q["query"],
-                positives=len(positive),
-                eligible_direct=q["relevant_eligible_direct"],
-                swapped=len(set(before[:10]) - set(after[:10])),
-                recall_before=base["recall@10"],
-                recall_after=adjusted["recall@10"],
-                change=adjusted["recall@10"] - base["recall@10"],
-                ndcg_before=base["ndcg@10"],
-                ndcg_after=adjusted["ndcg@10"],
-            )
-        )
-        for weight in sorted({0, 0.025, 0.05, 0.1, 0.15, 0.2, 0.3, r.bbb_weight}):
-            old = r.bbb_weight
-            r.bbb_weight = weight
-            try:
-                answer = engine.search(qid, direction, focus, 20, True).model_dump(mode="json")
-            finally:
-                r.bbb_weight = old
-            ids = rank_ids(answer)
-            if (weight == 0 and ids != before) or (weight == old and ids != after):
-                raise ValueError("Weight replay failed to match the saved run")
-            weight_rows.append(
-                dict(
-                    query=ent.name,
-                    weight=weight,
-                    **composition([answer]),
-                    **ranking_metrics(ids, q["judgments"], [10]),
-                )
-            )
-        for method in dict.fromkeys(["bm25", focus]):
-            old = r.aggregation, r.approved_only
-            try:
-                for mode, approved in [
-                    ("max", True),
-                    ("sum", True),
-                    ("top-mean", True),
-                    ("max", False),
-                ]:
-                    r.aggregation, r.approved_only = mode, approved
-                    answer = engine.search(qid, direction, method, 20, False)
-                    ids = [i.entity.id for i in answer.results]
-                    if (mode, approved) == old and ids != rank_ids(
-                        responses[method, direction, qid]
-                    ):
-                        raise ValueError("Aggregation replay did not match the saved run")
-                    tests.append(
-                        dict(
-                            query=ent.name,
-                            method=method,
-                            aggregation=mode,
-                            require_approval=approved,
-                            **ranking_metrics(ids, q["judgments"], [10]),
-                        )
-                    )
-            finally:
-                r.aggregation, r.approved_only = old
-    write_table(out / "positive-traces.csv", errors)
-    write_table(out / "bbb-by-disease.csv", delta)
-    write_table(out / "weights-by-disease.csv", weight_rows)
-    write_table(out / "experiments-by-disease.csv", tests)
-    write_table(out / "weights.csv", group_mean(weight_rows, ["weight"]))
-    write_table(
-        out / "experiments.csv", group_mean(tests, ["method", "aggregation", "require_approval"])
+    qid = ent.id
+    candidate = engine.registry.entities[eid]
+    eligible = engine.candidate_allowed(candidate)
+    common = docs[qid] & docs[eid]
+    in_pool = [(idx, position) for position, (idx, _) in enumerate(pool, 1) if idx in common]
+    position = ranking.index(eid) + 1 if eid in ranking else None
+    # First failure wins. One positive must contribute to exactly one count.
+    if not eligible:
+        reason = "no_approval_match"
+    elif not common:
+        reason = "no_linked_paper"
+    elif not in_pool:
+        reason = "outside_paper_pool"
+    elif position is None or position > 10:
+        reason = "below_entity_cutoff"
+    else:
+        reason = "hit"
+    if position is not None and (not eligible or not in_pool):
+        raise ValueError("Run and loaded evidence disagree")
+    idx = in_pool[0][0] if in_pool else min(common, default=None)
+    return dict(
+        method=variant,
+        direction=direction,
+        query=ent.name,
+        candidate=candidate.name,
+        query_id=qid,
+        candidate_id=eid,
+        eligible=eligible,
+        shared=len(common),
+        in_pool=len(in_pool),
+        first_paper_rank=in_pool[0][1] if in_pool else "",
+        example_pmid=engine.documents[idx].id[7:] if idx is not None else "",
+        rank=position or (">20" if eligible and in_pool else ""),
+        outcome=reason,
     )
+
+
+def weight_comparisons(engine, q, focus, before, after):
+    """Change only the BBB weight. Check both ends against the saved rankings."""
+    r = engine.settings.retrieval
+    for weight in sorted({0, 0.025, 0.05, 0.1, 0.15, 0.2, 0.3, r.bbb_weight}):
+        old = r.bbb_weight
+        r.bbb_weight = weight
+        try:
+            answer = engine.search(
+                q["query_id"], FORWARD, focus, k=20, feasibility=True
+            ).model_dump(mode="json")
+        finally:
+            r.bbb_weight = old
+        ids = rank_ids(answer)
+        if (weight == 0 and ids != before) or (weight == old and ids != after):
+            raise ValueError("Weight replay failed to match the saved run")
+        yield dict(
+            query=q["query"],
+            weight=weight,
+            **composition([answer]),
+            **ranking_metrics(ids, q["judgments"], [10]),
+        )
+
+
+def aggregation_comparisons(engine, q, focus, responses):
+    """Compare ways of pooling papers and a separate run without the approval filter."""
+    r = engine.settings.retrieval
+    qid = q["query_id"]
+    tests = []
+    # Restore the approval filter even if scoring fails mid-experiment.
+    for method in dict.fromkeys(["bm25", focus]):
+        old = r.approved_only
+        try:
+            for mode, approved in [
+                ("max", True),
+                ("sum", True),
+                ("top-mean", True),
+                ("max", False),
+            ]:
+                r.approved_only = approved
+                answer = engine.search(qid, FORWARD, method, k=20, aggregation=mode)
+                ids = [i.entity.id for i in answer.results]
+                if (
+                    mode == r.aggregation
+                    and approved == old
+                    and ids != rank_ids(responses[method, FORWARD, qid])
+                ):
+                    raise ValueError("Aggregation replay did not match the saved run")
+                tests.append(
+                    dict(
+                        query=q["query"],
+                        method=method,
+                        aggregation=mode,
+                        require_approval=approved,
+                        **ranking_metrics(ids, q["judgments"], [10]),
+                    )
+                )
+        finally:
+            r.approved_only = old
+    return tests
+
+
+def coverage_tables(errors, focus, study, out):
+    """Count how many known pairs survive each stage, then tally first losses."""
     focus_errors = [r for r in errors if r["direction"] == FORWARD and r["method"] == focus]
     eligible = [r for r in focus_errors if r["eligible"]]
     linked = [r for r in eligible if r["shared"]]
@@ -412,31 +386,32 @@ def diagnose(engine, study, queries, responses, out, folder, focus):
     }
     if len(focus_errors) != study["positives"]:
         raise ValueError("Positive denominators do not reconcile")
-    write_table(
-        out / "losses.csv",
-        (
-            dict(
-                direction=d,
-                method=m,
-                **{
-                    key: sum(
-                        r["outcome"] == key
-                        for r in errors
-                        if r["direction"] == d and r["method"] == m
-                    )
-                    for key in (
-                        "no_approval_match",
-                        "no_linked_paper",
-                        "outside_paper_pool",
-                        "below_entity_cutoff",
-                        "hit",
-                    )
-                },
-            )
-            for d in (FORWARD, REVERSE)
-            for m in dict.fromkeys(e["method"] for e in errors)
-        ),
+
+    stages = (
+        "no_approval_match",
+        "no_linked_paper",
+        "outside_paper_pool",
+        "below_entity_cutoff",
+        "hit",
     )
+    totals = defaultdict(Counter)
+    for row in errors:
+        totals[row["direction"], row["method"]][row["outcome"]] += 1
+
+    losses = []
+    for direction in (FORWARD, REVERSE):
+        for method in dict.fromkeys(row["method"] for row in errors):
+            counts = totals[direction, method]
+            losses.append(
+                dict(
+                    direction=direction, method=method, **{stage: counts[stage] for stage in stages}
+                )
+            )
+    write_table(out / "losses.csv", losses)
+
+
+def paper_examples(engine, forward, focus, out, folder):
+    """Save paper traces for verification and richer examples for private review."""
     # Save the complete direct paper path for each forward query for hand checking.
     paths = []
     for q in forward:
@@ -476,6 +451,59 @@ def diagnose(engine, study, queries, responses, out, folder, focus):
             ans = engine.search(q, d, focus, 100, flag)
             examples.append(dict(adjustment=flag, **ans.model_dump(mode="json")))
     write_jsonl(folder / "examples.jsonl", examples)
+
+
+def diagnose(engine, study, queries, responses, out, folder, focus):
+    """Separate missed-pair diagnostics from exploratory disease-only comparisons."""
+    errors, forward, weight_rows, tests, delta = [], [], [], [], []
+    methods = [m for m in DIRECT if m in study["metrics"]]
+    for (direction, qid), q in queries.items():
+        ent = engine.registry.entities[qid]
+        positive = [eid for eid, label in q["judgments"].items() if label]
+        # BBB changes entity order, so the two variants share the same paper pool.
+        for method in methods:
+            pool = engine.retrieve(query_text(ent), method)
+            for variant in [method, method + "+feasibility"]:
+                if variant not in study["metrics"]:
+                    continue
+                ranking = rank_ids(responses[variant, direction, qid])
+                for eid in positive:
+                    errors.append(trace_pair(engine, ent, eid, direction, variant, pool, ranking))
+
+        # Each reverse query fixes the drug, so all CNS results get the same adjustment.
+        if direction != FORWARD:
+            continue
+        forward.append(q)
+        before = rank_ids(responses[focus, direction, qid])
+        after = rank_ids(responses[focus + "+feasibility", direction, qid])
+        base = ranking_metrics(before, q["judgments"], [10])
+        adjusted = ranking_metrics(after, q["judgments"], [10])
+        delta.append(
+            dict(
+                disease=q["query"],
+                positives=len(positive),
+                eligible_direct=q["relevant_eligible_direct"],
+                swapped=len(set(before[:10]) - set(after[:10])),
+                recall_before=base["recall@10"],
+                recall_after=adjusted["recall@10"],
+                change=adjusted["recall@10"] - base["recall@10"],
+                ndcg_before=base["ndcg@10"],
+                ndcg_after=adjusted["ndcg@10"],
+            )
+        )
+        weight_rows.extend(weight_comparisons(engine, q, focus, before, after))
+        tests.extend(aggregation_comparisons(engine, q, focus, responses))
+
+    write_table(out / "positive-traces.csv", errors)
+    write_table(out / "bbb-by-disease.csv", delta)
+    write_table(out / "weights-by-disease.csv", weight_rows)
+    write_table(out / "experiments-by-disease.csv", tests)
+    write_table(out / "weights.csv", group_mean(weight_rows, ["weight"]))
+    write_table(
+        out / "experiments.csv", group_mean(tests, ["method", "aggregation", "require_approval"])
+    )
+    coverage_tables(errors, focus, study, out)
+    paper_examples(engine, forward, focus, out, folder)
 
 
 def accumulation(engine, queries, responses, study, out):
@@ -559,6 +587,7 @@ def group_mean(rows, keys):
 
 
 def analyze(settings, run, publish):
+    # Make sure the run, labels and loaded paper index describe the same study.
     summary = read(run / "summary.json")
     src = settings.paths.processed
     if not settings.paths.team or settings.evaluation.mode != "indication-recovery":
