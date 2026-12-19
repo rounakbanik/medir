@@ -70,11 +70,11 @@ function refresh(){
 }
 function show(i){
  index=i;
- const r=papers[i],s=sources[r.pmid];
+ const r=papers[i],s=sources?.[r.pmid];
  $("item").value=String(i);
  $("pair").textContent=r.drug+" · "+r.disease;
- $("title").textContent=s.title;
- $("abstract").textContent=s.abstract;
+ $("title").textContent=s?.title || "Read the paper on PubMed";
+ $("abstract").textContent=s?.abstract || "Open the PMID in a new tab. Read the title and abstract, then return here to record what the paper says about this pair.";
  $("pubmed").textContent="PMID "+r.pmid+"  ↗";
  $("pubmed").href="https://pubmed.ncbi.nlm.nih.gov/"+encodeURIComponent(r.pmid)+"/";
  for(const f of fields)$(f).value=r[f];

@@ -9,6 +9,8 @@ import shutil
 import zipfile
 from pathlib import Path
 
+from handoff import handoff
+
 HERE = Path(__file__).resolve().parent
 WEB = HERE.parent / "src/drug_repurpose_ir/web"
 SNAPSHOT = HERE / "snapshot"
@@ -53,6 +55,8 @@ def build(output):
     study = json.loads((results / "study.json").read_text())
     html = (WEB / "index.html").read_text()
     html = replace_once(html, "<body>", f'<body data-snapshot="{version}">')
+    html = replace_once(html, "<!-- team-link -->", '<a href="./tracker/">Team tracker</a>')
+    handoff(output, version, study, FIGURES)
     html = replace_once(
         html,
         '<a href="/docs" target="_blank" rel="noopener">Local API ↗</a>',

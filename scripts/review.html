@@ -45,11 +45,12 @@ article details div{max-height:150px;overflow:auto;overflow-wrap:anywhere}
 <main>
 <header>
 <div><h1>DrugRePurposeIR · Source review</h1><p id="study" class="muted"></p>
-<p class="muted">Investigate drug identity and indication labels. You can leave any row undecided. Changes stay in this tab until you download them.</p>
+<p class="muted">Check drug identity and indication labels. Changes stay in this tab. Save each enabled CSV before closing and share the files privately.</p>
+<p id="hosted" hidden><a href="./#review" target="_blank" rel="noopener">Open the walkthrough ↗</a> · <a href="https://doi.org/10.1038/sdata.2017.29" target="_blank" rel="noopener">repoDB, Brown &amp; Patel</a> · Grouped indications from repoDB, AACT and DrugBank · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
 <details><summary>How to record a decision</summary>
 <p>Check the specific indication and identifier in the source events. A stopped trial alone cannot establish that a drug is ineffective. If the mapping is uncertain, leave the row pending or mark it unjudged and record why.</p>
 <p>An ingredient decision applies to the entire drug ID. Check an <a href="https://www.accessdata.fda.gov/scripts/cder/daf/" target="_blank" rel="noopener">FDA application</a> before using a suggestion. Similar spelling is insufficient. Specify the application or source in the reason.</p>
-<p>Download both CSV files before closing this tab. Only reviewed decisions appear. Keep a copy before merging with earlier reviews. The team can apply them via <code>data_new/Reviewed/</code>.</p>
+<p>Leave pending keeps the existing pair label. Unjudged removes the label. Only recorded decisions appear in downloads. The team can apply them via <code>data_new/Reviewed/</code>.</p>
 </details></div>
 <div><div class="row"><button id="pairs" disabled>Save pairs.csv</button><button id="ingredients" disabled>Save ingredients.csv</button></div>
 <div id="ready" role="status"></div></div>
@@ -76,6 +77,7 @@ article details div{max-height:150px;overflow:auto;overflow-wrap:anywhere}
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const data=JSON.parse($("source").textContent), rows=data["pair-review"];
+$("hosted").hidden=!data.public;
 $("study").textContent="Run "+data.run+" · "+rows.length+" mapped pairs";
 const pairs=new Map(), ingredients=new Map();
 const flags={approved_and_stopped:"Approved and stopped",check_name:"Identity check",no_exact_FDA_match:"Missing FDA match",BBB_conflict:"Conflicting BBB labels"};
@@ -104,16 +106,19 @@ function detail(){
  const r=rows[current];
  const events=data.events.filter(t=>t.drug_id===r.drug_id&&t.disease_id===r.disease_id);
  const names=(r.matched||r.possible_ingredients).split("|").filter(Boolean);
- const applications=names.map(n=>'<p><strong>'+esc(n)+'</strong><br>'+esc(data.applications[n].join(" · "))+'</p>').join("");
+ const applicationLink=id=>/^(?:ANDA|NDA|BLA)\d{6}$/.test(id)?
+   '<a target="_blank" rel="noreferrer" href="https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&amp;ApplNo='+id.slice(-6)+'">'+esc(id)+'</a>':esc(id);
+ const applications=names.map(n=>'<p><strong>'+esc(n)+'</strong><br>'+data.applications[n].map(applicationLink).join(" · ")+'</p>').join("");
  const b=r.bbb_check;
  $("context").innerHTML='<small>'+esc(r.drug_id)+' · '+esc(label(r.disease_id))+' · '+r.shared+' shared papers</small><h2>'+
     esc(r.drug_name||"Unresolved catalogue name")+'</h2><p id="flags">'+r.flags.split("|").filter(Boolean).map(k=>esc(flags[k])).join(" / ")+'</p>'+
     '<p>Catalogue names in the underlying records</p><p class="muted">'+esc(r.source_names.replaceAll("|",", "))+'</p>'+
     '<p>FDA match <b>'+esc(r.approval_match)+'</b> &nbsp; BBB <b>'+esc(r.bbb)+'</b></p>'+
     (b?'<p class="muted">B3DB rows · '+b.positive_rows+' positive, '+b.negative_rows+' negative. '+b.exact_rows+' direct and '+b.stripped_rows+' stripped name matches.'+(b.reproduced?'':' Check source mismatch.')+'</p>':'')+
-    (names.length?'<details><summary>FDA application numbers · '+(r.matched?'matched':'possible')+' ingredients</summary><div>'+applications+'</div><small>See approval-sources.csv for product and route details. Product dates cannot date indications.</small></details>':'')+
-    '<h3>repoDB events for this mapping</h3><table><thead><tr><th>Name</th><th>Indication</th><th>ID</th><th>Status</th><th>Phase</th></tr></thead><tbody>'+
-    events.map(t=>'<tr>'+[t.drug_name||"(missing)",t.ind_name,t.ind_id,t.status,t.phase||"—"].map(x=>'<td>'+esc(x)+'</td>').join("")+'</tr>').join("")+'</tbody></table>'+
+    (names.length?'<details><summary>FDA application numbers · '+(r.matched?'matched':'possible')+' ingredients</summary><div>'+applications+'</div><small>Open the FDA record to verify the product, route and active ingredients. A product date cannot date an indication.</small></details>':'')+
+    '<h3>repoDB '+(data.public?'indications':'events')+' for this mapping</h3><table><thead><tr>'+
+    (data.public?'<th>Indication</th><th>ID</th><th>Grouped outcomes</th>':'<th>Name</th><th>Indication</th><th>ID</th><th>Status</th><th>Phase</th>')+'</tr></thead><tbody>'+
+    events.map(t=>'<tr>'+(data.public?[t.ind_name,t.ind_id,t.outcomes]:[t.drug_name||"(missing)",t.ind_name,t.ind_id,t.status,t.phase||"—"]).map(x=>'<td>'+esc(x)+'</td>').join("")+'</tr>').join("")+'</tbody></table>'+
     '<p class="muted">Current rule · '+esc(label(r.primary))+' &nbsp; Update rule · '+esc(label(r.update))+'</p>';
  const p=pairs.get(current), a=ingredients.get(r.drug_id);
  $("ingredientBlock").hidden=r.approval_match!=="unknown";
@@ -132,14 +137,14 @@ $("review").onsubmit=event=>{
  if((!decision&&!ingredient)||!reviewer||!reason){$("status").textContent="Provide a decision, reviewer and reason.";return;}
  const drug_id=r.drug_id;
  if(decision)pairs.set(current,{drug_id,disease_id:r.disease_id,decision,reviewer,reason});
- if(ingredient&&ingredients.get(drug_id)?.ingredient!==ingredient)ingredients.set(drug_id,{drug_id,ingredient,reviewer,reason});
+ if(ingredient&&(!decision||ingredients.get(drug_id)?.ingredient!==ingredient))ingredients.set(drug_id,{drug_id,ingredient,reviewer,reason});
  dirty=true;list();detail();$("status").textContent="Recorded in this tab. Save the CSV files before closing.";
 };
 $("clear").onclick=()=>{dirty=pairs.delete(current)||dirty;list();detail()};
 $("clearDrug").onclick=()=>{dirty=ingredients.delete(rows[current].drug_id)||dirty;list();detail()};
 function save(source,name){
  const arr=[...source.values()];if(!arr.length)return;
- function quote(s){return '"'+String(s).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';}
+ function quote(s){return '"'+String(s).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"';}
  const body=[Object.keys(arr[0]).join(","),...arr.map(r=>Object.values(r).map(quote).join(","))].join("\r\n");
  const link=document.createElement("a");
  link.href=URL.createObjectURL(new Blob([body+"\r\n"],{type:"text/csv;charset=UTF-8"}));
@@ -149,6 +154,10 @@ function save(source,name){
 $("pairs").onclick=()=>save(pairs,"pairs");
 $("ingredients").onclick=()=>save(ingredients,"ingredients");
 window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
+const params=new URLSearchParams(location.search);
+const initial=Number(params.get("queue"));
+if(Number.isInteger(initial)&&filters[initial])$("filter").value=String(initial);
+$("q").value=params.get("q")||"";
 list(true);
 </script>
 </body>

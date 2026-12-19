@@ -6,6 +6,7 @@ Choose a neurological disease to find drugs, or a drug to find diseases. The exp
 
 | What you want to do | Where to start | What you need |
 |---|---|---|
+| Pick up the project | [Open the team tracker](https://rounakbanik.github.io/medir/tracker/) for tasks, data review, code map and report figures. | A browser |
 | Try the real search | [Open the explorer](https://rounakbanik.github.io/medir/?method=bm25&k=5&select=Sumatriptan). Turn on **Compare BBB adjustment** and watch Sumatriptan move from fifth to fourth. | A browser |
 | Check the eight methods | [Open the benchmark replay](https://rounakbanik.github.io/medir/results/Explore.html) or [download the recorded study ZIP](https://rounakbanik.github.io/medir/results/DrugRePurposeIR-code.zip). | A browser, plus Python for numerical verification |
 | Change the **website** | Follow the [Pages instructions](site/README.md). Push to `main` to rebuild and publish. | A clone of this repository. No private data or models |

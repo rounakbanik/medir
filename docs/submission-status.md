@@ -1,6 +1,8 @@
 # Final project tracking
 
-[Interactive tracker and walkthrough](http://127.0.0.1:8651/) · [Offline tracker](../delivery/Tracker.html) · [Mac launcher](../delivery/Open-Tracker.command)
+[Team tracker and walkthrough](https://rounakbanik.github.io/medir/tracker/) · [Shared checklist](../site/tracker/STATUS.md) · [Hosted explorer](https://rounakbanik.github.io/medir/) · [Verified code ZIP](https://rounakbanik.github.io/medir/results/DrugRePurposeIR-code.zip)
+
+On another laptop, start with the [first-time README](../README.md#first-time-here). The `delivery/` paths below are local working files and are omitted from Git. The tracker links to the public results and review forms. Keep all reviewer downloads private.
 
 Initial estimate for December 18 is **45%** with four equally weighted components. Code is 85% and the frontend is 95%. Final report writing and video production start at 0%. The tracker counts the earlier draft, figures and silent clips as preparation and tracks submission separately. Use the interactive checklist for subsequent updates.
 

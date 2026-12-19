@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>DrugRePurposeIR · Team tracker</title>
+  <link rel="icon" href="../assets/mark.svg">
+  <link rel="stylesheet" href="tracker.css?v=__REV__">
+  <script defer src="tracker.js?v=__REV__"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#start"><img src="../assets/mark.svg" alt="" width="34" height="34"><span>DrugRePurpose<b>IR</b></span></a>
+    <span class="subtitle">Team tracker</span>
+    <a class="git" href="__REPO__" target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="button" href="../" target="_blank" rel="noopener">Open explorer ↗</a>
+  </div>
+  <nav class="wrap" aria-label="Tracker sections">
+    <a href="#start" aria-current="page">Start here</a>
+    <a href="#tasks">Tasks <span id="left"></span></a>
+    <a href="#review">Data review</a>
+    <a href="#system">How it works</a>
+    <a href="#code">Code &amp; setup</a>
+    <a href="#results">Results &amp; files</a>
+  </nav>
+</header>
+<main class="wrap">
+<noscript>Enable JavaScript for filters and the review forms. You can still read the <a href="__REPO__/blob/main/site/tracker/STATUS.md">team checklist</a> and <a href="__REPO__#first-time-here">setup guide</a>.</noscript>
+
+<section id="start">
+  <div class="intro">
+    <div>
+      <div class="eyebrow">SI 650 &nbsp; / &nbsp; Final project</div>
+      <h1>Team handoff</h1>
+      <p class="lead">We search 32,752 PubMed papers to find drugs linked to a disease or diseases linked to a drug. We check how often known pairs rank near the top.</p>
+      <p>The explorer and eight comparisons are ready. You can review the data, write the report and record the demo from another laptop. <strong>No installation is needed for those tasks.</strong></p>
+      <div class="actions"><a class="button" href="#tasks">See remaining work →</a><a href="#system">Follow one search</a></div>
+    </div>
+    <aside class="panel progress">
+      <div class="line"><h2>Project progress</h2><strong class="percent" id="overall">45%</strong></div>
+      <div id="bars"></div>
+      <p class="small" id="edition"></p>
+      <details><summary>How we estimate progress</summary><p>Each part counts for a quarter. The code starts at 85% and the frontend at 95%. Writing and recording start at zero. Figures and early clips count as preparation. The three upload checks are separate.</p></details>
+    </aside>
+  </div>
+  <div class="deadline">
+    <div><span class="eyebrow">Group deadline</span><strong>Mon, Dec 21, 2026 · 11:59 p.m. ET</strong></div>
+    <div>Plan to upload by 8 p.m. ET. Flag known issues at least 24 hours ahead. The final report has no late days.</div>
+    <a href="https://umich.instructure.com/courses/860821/assignments/3307406">Canvas ↗</a>
+  </div>
+  <div class="line head"><h2>What to do in the next 24 hours</h2><span class="tag">Suggested split</span></div>
+  <div class="roles">
+    <article><span class="eyebrow">01 &nbsp; / &nbsp; Data &amp; review</span><h3>Confirm the labels</h3><p>Start with Donepezil. Agree when two drug names mean the same thing. Check the flagged pairs, then explain the gaps in the data collection log.</p><a href="#review">Start the review →</a></article>
+    <article><span class="eyebrow">02 &nbsp; / &nbsp; Report</span><h3>Write the stable sections</h3><p>Start the introduction, sources, related work and methods now. Keep final numbers open until the team picks one run. Use your own words.</p><a href="#tasks" data-group="R">See report tasks →</a></article>
+    <article><span class="eyebrow">03 &nbsp; / &nbsp; Demo &amp; checks</span><h3>Rehearse one result</h3><p>Try the Migraine example. Verify a metric from the code ZIP. Choose one finding, test the screen recording and wait for the final numbers before narrating.</p><a href="#results">Get the demo and figures →</a></article>
+  </div>
+  <div class="two">
+    <article class="panel"><h2>Before you split up</h2>
+      <ol><li>Choose who owns each role and who will submit. One person can take several roles.</li>
+      <li>Put names, collection notes and review files in your private team folder. Update shared checkmarks in the <a href="#tasks">Tasks tab</a>.</li>
+      <li>Agree on a freeze time and run ID. If review is incomplete, keep <strong>neuro-v1</strong> as the baseline and list what is still uncertain. Keep any partial rerun separate.</li></ol>
+    </article>
+    <article class="panel"><h2>Project materials</h2>
+      <div class="links">
+        <a href="__REPO__/blob/main/docs/submission-status.md">Team task list and report draft <small>Links in the first section ↗</small></a>
+        <a href="__REPO__/blob/main/Final_Project_Report_and_Video.pdf">Report and video guidelines <small>Rubric ↗</small></a>
+        <a href="__REPO__/blob/main/Feedback%20on%20Project%20Update.png">TA feedback <small>Image ↗</small></a>
+        <a href="__REPO__/blob/main/Project%20Proposal.pdf">Proposal <small>PDF ↗</small></a>
+        <a href="__REPO__/blob/main/Project%20Progress%20Check%20SI650%20-%20Vaishnavi%2C%20Sayee%2C%20Rounak.pdf">Progress update <small>Earlier scope ↗</small></a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="tasks" hidden>
+  <div class="eyebrow">Plan &nbsp; / &nbsp; Team checklist</div>
+  <div class="line"><h1>Remaining work</h1><strong class="percent" id="taskProgress"></strong></div>
+  <p class="lead">Choose a role or a section. Each task describes what to check and what to hand back. Use the team document to agree who takes each role.</p>
+  <div class="share panel">
+    <div class="line"><strong id="draft" role="status"></strong><a class="button" href="__REPO__/edit/main/site/tracker/STATUS.md" target="_blank" rel="noopener">Edit shared checklist ↗</a></div>
+    <p>Ticks on this page are drafts in this browser. To share them, open the checklist, change <code>[ ]</code> to <code>[x]</code> on your lines only and commit to <code>main</code>. To reopen, change it back. Refresh after <a href="__REPO__/actions/workflows/pages.yml">deployment</a>. Keep notes and names private.</p>
+    <p id="pending" hidden></p>
+  </div>
+  <div class="tools">
+    <label>Section<select id="group"><option value="">All sections</option><option value="C">Code and data</option><option value="F">Frontend</option><option value="R">Report</option><option value="V">Video</option><option value="S">Submission</option></select></label>
+    <label>Suggested owner<select id="owner"><option value="">Every role</option></select></label>
+    <label class="inline"><input id="openOnly" type="checkbox"> Open tasks only</label>
+    <button type="button" id="reset">Clear filters</button>
+    <span id="shown" class="small" role="status"></span>
+  </div>
+  <div id="list"></div>
+</section>
+
+<section id="review" hidden>
+  <div class="eyebrow">Data owner &nbsp; / &nbsp; Biomedical reviewer</div>
+  <h1>Check the data</h1>
+  <p class="lead">One person checks the source. The other records the decision. Use the same rule for every drug, regardless of what happens to the score.</p>
+  <article class="panel example">
+    <div class="line"><h2>Start with Donepezil and Alzheimer disease</h2><a class="button" href="./Review.html?queue=3&amp;q=DB00843" target="_blank" rel="noopener">Open example ↗</a></div>
+    <p>The pair is already positive. The ranking filter blocked it because “Donepezil” did not exactly match an FDA ingredient. This is an identity question.</p>
+    <ol>
+      <li><strong>Find DB00843.</strong> The example opens the Missing FDA match queue. Expand <b>FDA application numbers</b> and open <a href="https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&amp;ApplNo=020690">020690</a>. Check the product, route, formulation and single ingredient.</li>
+      <li><strong>Agree on a rule for salts.</strong> Look up the active moiety in <a href="https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=98e451e1-e4d7-4439-a675-c5457ba20975">DailyMed’s ARICEPT record</a>. Can this formulation represent the catalogue drug under that rule? A similar name alone is insufficient.</li>
+      <li><strong>If accepted, enter the reviewer’s name.</strong> Keep <b>Pair outcome</b> on <b>Leave pending</b>. Enter <code>DONEPEZIL HYDROCHLORIDE</code> as the ingredient. Cite NDA020690, the active moiety and your reason. Click <b>Record decision</b>. If uncertain, skip the change and list the ID privately.</li>
+      <li><strong>Check the count.</strong> In a fresh tab expect zero pair decisions and one ingredient decision. Clear the search box and keep using that tab for the rest of the queue. Download every enabled CSV before closing.</li>
+    </ol>
+    <div class="notice"><strong>Keep one review tab per reviewer.</strong> The form stores decisions in that tab until download. It never uploads them or changes the study. Each download contains the rows recorded in that tab so far.</div>
+  </article>
+  <div class="line head"><h2>What needs a human decision?</h2><a href="./Review.html" target="_blank" rel="noopener">Open all 139 pairs ↗</a></div>
+  <div class="panel rows">
+    <div><h3>42 missing FDA matches</h3><p>30 pairs have one text suggestion, 3 have several and 9 have none. Check 41 unique drugs. Phenobarbital (DB01174) appears twice. Review its ingredient once and each indication separately.</p></div>
+    <div><h3>5 mixed outcomes</h3><p>Review Topiramate for epilepsy and four multiple sclerosis groups. Check whether the approved and stopped records really refer to the same indication. Approval wins under the current rule.</p></div>
+    <div><h3>12 pair identity flags</h3><p>Look at names and IDs, especially DB01073 and DB06710. Check DB01157 in the wider catalogue. Request a corrected source table for name changes. <a href="./identity.csv">Download wider ID list</a>.</p></div>
+    <div><h3>40 multi-indication groups</h3><p>Check whether subtypes should count in a broad disease category, particularly seizure types and parkinsonian syndromes. Write down the rule and any exceptions.</p></div>
+    <div><h3>13 conflicting BBB pairs</h3><p>Compare direct and shortened names. Leave uncertain and conflicting entries neutral. Check the examples Zolmitriptan and Stiripentol against the original source. <a href="./bbb.csv">Download 108 flagged drug IDs</a>.</p></div>
+    <div><h3>7 missing query years</h3><p>Neuromyelitis optica in 1996, 1997, 2000 and 2003. Traumatic brain injury in 1999, 2002 and 2009. Look for original queries, dates, scripts, annual logs, selection order and PMID list. Distinguish no hits from missing requests. <a href="../results/annual.csv">See annual counts</a>.</p></div>
+  </div>
+  <div class="two">
+    <article class="panel"><h2>Return the decisions</h2><p>Save separate reviewer copies privately. Reconcile disagreements first. Only the agreed <code>ingredients.csv</code> and <code>pairs.csv</code> belong in <code>data_new/Reviewed/</code>.</p><p>Ingredient changes apply to the drug. Pair changes apply to one disease. <b>Leave pending</b> keeps the existing label. <b>Unjudged</b> removes it. A missing FDA match never implies a negative.</p><a href="#code">What to rerun →</a></article>
+    <article class="panel"><h2>Optional paper check</h2><p>Agree on relation and study context before reading. The <a href="./Papers.html" target="_blank" rel="noopener">70 shuffled items</a> hide the method and rank. Open each PMID, record the evidence and download each person’s notes.</p><p>Only then open the <a href="./key.csv">method and rank key</a>. Describe the sample and any disagreements. Keep these notes separate from outcome labels. They do not validate clinical feasibility.</p></article>
+  </div>
+</section>
+
+<section id="system" hidden>
+  <div class="eyebrow">Study design &nbsp; / &nbsp; neuro-v1</div>
+  <h1>How the search works</h1>
+  <p class="lead">A person types a name. The system retrieves papers, finds other entities linked to those papers and ranks those entities. The final list includes paper links and the score behind each result.</p>
+  <div class="flow">
+    <div><small>01 &nbsp; Input</small><b>Disease or drug</b><span>Migraine</span></div>
+    <div><small>02 &nbsp; Retrieval</small><b>Up to 200 papers</b><span>Ranked by BM25, dense or hybrid</span></div>
+    <div><small>03 &nbsp; Grouping</small><b>One row per candidate</b><span>8 linked papers for Sumatriptan</span></div>
+    <div><small>04 &nbsp; Output</small><b>Rank and evidence</b><span>5th with BM25, 4th with BBB</span></div>
+  </div>
+  <div class="two">
+    <article class="panel">
+      <h2>What goes in</h2>
+      <p><strong>PubMed</strong> supplies titles, abstracts and subject headings (MeSH). A disease comes from the original search tag or an exact MeSH match. A drug needs a whole name match of at least four normalized characters in the title or abstract.</p>
+      <p><strong>Team drug tables</strong> supply 1,571 drug IDs. Exact single-ingredient matching to original approved Drugs@FDA applications makes 761 eligible as results. All catalogue drugs can be queries.</p>
+      <p><strong>B3DB</strong> supplies blood–brain barrier (BBB) labels. These are an optional change to the order. <strong>repoDB</strong> supplies the outcomes used after ranking, separately from the search features.</p>
+    </article>
+    <article class="panel">
+      <h2>How we count papers</h2>
+      <p>The 12 neurological files cover 1995–2025, with at most 150 rows per disease and query year. We saw <strong>34,203 rows → 33,020 unique PubMed IDs → 32,752 indexed papers</strong>. Of these, 16,179 link to a drug.</p>
+      <p>Keep English abstracts of at least 150 cleaned characters. Remove excluded publication types, out-of-range years and duplicate abstracts. One paper can have several disease tags.</p>
+      <p><strong>Parkinson example</strong> &nbsp; 4,650 rows became 4,645 distinct IDs and 4,617 retained papers. MeSH added 125 links from other files, giving 4,742 tagged papers. The cap applies before these links.</p>
+      <a href="../results/diseases.csv">Check counts for each disease ↓</a>
+    </article>
+  </div>
+  <article class="panel spaced">
+    <div class="line"><h2>Follow one score</h2><a href="../?method=bm25&amp;k=5&amp;select=Sumatriptan" target="_blank" rel="noopener">Open this search ↗</a></div>
+    <p>Use Migraine, BM25, Best paper and Top 5. Select Sumatriptan. Eight papers in the pool link the two entities. <a href="https://pubmed.ncbi.nlm.nih.gov/11318884/">PMID 11318884</a> supplies the highest score.</p>
+    <div class="equation">8.300491 ÷ 8.528416 ≈ 0.973 &nbsp; → &nbsp; 0.973 + 0.150 = <strong>1.123</strong></div>
+    <p>The best linked paper score is divided by the strongest candidate score in this query. Switch on BBB. A positive label adds 0.15, a negative label subtracts 0.15, and missing or conflicting labels add zero. The team should explain why it chose this fixed weight. The score can exceed one.</p>
+    <p>Sumatriptan moves from fifth to fourth. For reverse search every candidate is a central nervous system disease, so one drug gets the same shift across the list. The order stays fixed.</p>
+  </article>
+  <article class="panel spaced">
+    <h2>What the methods do</h2>
+    <div class="rows">
+      <div><h3>BM25</h3><p>Matches words in the title, abstract and MeSH. Parameters are k1 = 1.2, b = 0.75 and k3 = 8.</p></div>
+      <div><h3>Dense</h3><p>PubMedBERT compares the query with title and abstract vectors. Each document is limited to 512 tokens.</p></div>
+      <div><h3>Hybrid</h3><p>Combine both lists by adding 1 ÷ (60 + rank) for each list that contains a paper. Keep the top 200. A direct result must link both entities.</p></div>
+      <div><h3>Combine papers</h3><p>Best paper uses the highest score. Sum rewards multiple matches. Top mean averages up to three strongest papers. We normalize candidates within a query and break score ties by ID.</p></div>
+      <div><h3>Other comparisons</h3><p>BM25 and hybrid each have a BBB variant. Seeded random is a reference. ABC uses indirect MeSH links. A MiniLM cross-encoder scores the query and each hybrid paper together. All eight are in the <a href="../results/Explore.html">replay</a>.</p></div>
+    </div>
+  </article>
+  <article class="panel spaced">
+    <h2>How we check the answer</h2>
+    <p>We test recovery of known indications. An approved event mapped to a drug and disease counts as positive, even with a stopped event. Stopped-only is a judged negative for this benchmark. Absence stays unjudged. This gives <b>106 positives, 33 negatives and 18,713 unjudged pairs</b>. The update’s extra-indication rule yields 62 positives. Dropping mixed outcomes gives 101.</p>
+    <p>Average each metric over queries with positives. There are 8 scored disease queries and 104 drug queries. Huntington disease, neuromyelitis optica, spinal muscular atrophy and traumatic brain injury remain searchable without a scored disease query.</p>
+    <p><b>Recall</b> measures how many known positives we retrieve. <b>MRR</b> rewards finding the first positive early. <b>nDCG</b> rewards good ordering of all positives. Use top 10 for drugs and inspect top 3 for diseases because only 12 are possible.</p>
+    <div class="notice">The TA asked about sampling, the step from papers to entities, the weight and the evaluation target. Explain all four. The study measures recovery and rank changes. It cannot establish a treatment effect, independent biological feasibility or when an indication was discovered.</div>
+  </article>
+</section>
+
+<section id="code" hidden>
+  <div class="eyebrow">For the teammate running the code</div>
+  <h1>Code &amp; setup</h1>
+  <p class="lead">Use the <a href="../">hosted explorer</a> to present, the <a href="../results/Explore.html">replay</a> to check results, or the <a href="__REPO__#first-time-here">README</a> to build the full search from the original data.</p>
+  <div class="two">
+    <article class="panel">
+      <h2>Check the numbers in minutes</h2>
+      <p>Download the <a href="../results/DrugRePurposeIR-code.zip">frozen code ZIP</a>, unzip it, then open a terminal in the extracted <code>DrugRePurposeIR</code> folder. This command uses standard Python without team data or models.</p>
+      <pre><code>python3 scripts/verify_results.py results</code></pre>
+      <p>Expect 480 metric values across 112 queries. Open <code>results/Explore.html</code> to check a result by hand. The ZIP preserves the original evaluated version. Use GitHub for current website code.</p>
+    </article>
+    <article class="panel">
+      <h2>Edit the websites</h2>
+      <p>Both pages come from <a href="__REPO__">the same repository</a>. Edit the frontend or tracker, then push to <code>main</code> or merge a pull request. Watch the <a href="__REPO__/actions/workflows/pages.yml">Pages workflow</a> and confirm the revision in the footer.</p>
+      <p>The browser reranks stored matches. Changing a Python file or downloading a review CSV does not recalculate those matches. A new study needs a deliberate snapshot export.</p>
+      <a href="__REPO__/blob/main/site/README.md">Preview and deployment guide ↗</a>
+    </article>
+  </div>
+  <article class="panel spaced">
+    <div class="line"><h2>Rebuild on a new laptop</h2><a href="__REPO__#set-up-the-real-study">Full file tree and Windows setup ↗</a></div>
+    <ol>
+      <li>Install Python 3.12 and clone the repository. Run these commands in a terminal on macOS or Linux.
+        <pre><code>git clone https://github.com/rounakbanik/medir.git
+cd medir
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-lock.txt
+python -m pip install -e '.[api,dev]'
+python scripts/check_inputs.py --init</code></pre></li>
+      <li>Copy the team's 12 JSONL files directly to <code>data_new/RAW/PUBMED/</code> and the four required CSVs to <code>data_new/Processed/</code>. The <a href="__REPO__/blob/main/docs/submission-status.md#decisions-and-evidence">Study scope note</a> links to the shared PubMed folder. Ask the data owner for missing exports.</li>
+      <li>Keep the November 6 FDA ZIP intact at <code>data/raw/openfda/drugsfda-000.json.zip</code>. Both <code>data_new</code> and <code>data</code> sit next to the README. Check the baseline before adding any edits.
+        <pre><code>python scripts/check_inputs.py
+drugir run --config configs/neuro.yaml
+drugir serve --config configs/neuro.yaml --port 8650</code></pre>
+        Expect 17 matching inputs, then 32,752 papers. Open <code>http://127.0.0.1:8650/</code> on that computer. This quick build uses BM25. Stop it with Ctrl+C.</li>
+      <li>To apply agreed decisions, put the final CSVs in <code>data_new/Reviewed/</code>. Keep private originals. Use a fresh run name for the full benchmark. It downloads models and may take hours.
+        <pre><code>python scripts/reproduce.py --name reviewed
+python scripts/verify_results.py runs/neuro/reviewed/results
+python scripts/package.py runs/neuro/reviewed/results --output delivery/reviewed.zip</code></pre>
+        Check the figures, labels, diagnostics and reviewer queues. If adopting a new run, refresh the <a href="__REPO__/blob/main/site/README.md#change-the-study-deliberately">site snapshot</a> and update every deliverable together.</li>
+    </ol>
+  </article>
+  <article class="panel spaced"><h2>Where the code lives</h2>
+    <div class="rows">
+      <div><h3>Settings and commands</h3><p><a href="__REPO__/blob/main/configs/neuro.yaml">configs/neuro.yaml</a> defines the diseases, paths, models and weights. <a href="__SRC__/cli.py">cli.py</a> connects the commands to the pipeline. Always pass the neurological config. The default is the older mixed pilot.</p></div>
+      <div><h3>Collection and names</h3><p><a href="__SRC__/team.py">team.py</a> reads the exports, filters papers, maps IDs and builds labels. <a href="__SRC__/entities.py">entities.py</a> resolves names. <a href="__SRC__/models.py">models.py</a> defines the data formats. <a href="__SRC__/ingestion.py">ingestion.py</a> reads FDA evidence.</p></div>
+      <div><h3>Index and ranking</h3><p><a href="__SRC__/indexing.py">indexing.py</a> builds lexical and vector indexes. <a href="__SRC__/engine.py">engine.py</a> retrieves, groups, scores and adjusts candidates. <a href="__SRC__/reference_adapter.py">reference_adapter.py</a> connects the <a href="__REPO__/tree/main/src/drug_repurpose_ir/ir">course modules</a>.</p></div>
+      <div><h3>App and endpoints</h3><p><a href="__SRC__/api.py">api.py</a> serves entity suggestions, searches, pair diagnostics and benchmark data. The shared <a href="__REPO__/tree/main/src/drug_repurpose_ir/web">web folder</a> has index.html, app.js and style.css. <a href="__REPO__/blob/main/site/snapshot.mjs">snapshot.mjs</a> implements browser search for Pages.</p></div>
+      <div><h3>Evaluation and exports</h3><p><a href="__SRC__/evaluation.py">evaluation.py</a> scores rankings. <a href="__REPO__/blob/main/scripts/reproduce.py">scripts/reproduce.py</a> runs the study. <a href="__REPO__/tree/main/scripts">scripts/</a> also contains analysis, review, figure, replay and ZIP tools. <a href="__REPO__/tree/main/tests">tests/</a> holds regression checks. Run <code>python -m pytest -q</code>.</p></div>
+      <div><h3>Websites and progress</h3><p><a href="__REPO__/tree/main/site/tracker">site/tracker/</a> holds these pages, the shared task status and instructions. <a href="__REPO__/blob/main/site/build.py">site/build.py</a> packages public files. <a href="__REPO__/blob/main/.github/workflows/pages.yml">pages.yml</a> verifies and deploys them.</p></div>
+    </div>
+  </article>
+</section>
+
+<section id="results" hidden>
+  <div class="eyebrow">neuro-v1 &nbsp; / &nbsp; Provisional labels</div>
+  <h1>Results &amp; files</h1>
+  <p class="lead">Use one version throughout the report and video. These files come from the exact-match baseline, before any manual changes.</p>
+  <div class="actions"><a class="button" href="../results/DrugRePurposeIR-code.zip">Download verified code ZIP ↓</a><a href="../results/Explore.html" target="_blank" rel="noopener">Replay all eight methods ↗</a><a href="../?view=benchmark" target="_blank" rel="noopener">View charts ↗</a></div>
+  <article class="panel spaced">
+    <div class="line"><h2>How often did we find known pairs?</h2><a href="../results/metrics.csv">All metrics ↓</a></div>
+    <p>Mean recall gives each query the same weight. Higher values mean that a larger fraction of known positives appeared within the cutoff.</p>
+    <div class="table"><table><thead><tr><th>Method</th><th>Drugs · top 10<br>8 disease queries</th><th>Diseases · top 3<br>104 drug queries</th></tr></thead><tbody>__SCORES__</tbody></table></div>
+    <p class="small">Index <code>__INDEX__</code> · labels <code>__LABELS__</code> · query averages with 1,000 paired bootstrap samples. Just eight scored diseases make forward differences uncertain.</p>
+  </article>
+  <div class="two">
+    <article class="panel">
+      <h2>What limited recall?</h2><p>Of 106 known positive pairs, 42 failed the exact FDA match. Another 5 had no linked paper. The remaining 59 could in principle be returned by direct retrieval.</p>
+      <p>With ten slots per query and the current eligibility rules, the highest possible mean direct Recall@10 is <b>56.2%</b>. Dense reached <b>52.6%</b>. The ceiling changes when mappings, links or the cutoff change.</p>
+      <a href="../results/losses.csv">Check the loss stages ↓</a>
+    </article>
+    <article class="panel">
+      <h2>What changed with BBB?</h2><p>Hybrid recovered 27 pairs both with and without BBB. Migraine lost one of 16 positives and epilepsy gained one of 32. The different denominators lower the eight-query average by 0.39 percentage points.</p>
+      <p>The paired 95% interval spans −2.34 to +0.78 points. BBB+ entries went from 43 to 52 of 80 slots. That shift uses the same labels that drove the adjustment.</p>
+      <a href="../results/bbb-by-disease.csv">See the eight query rows ↓</a>
+    </article>
+  </div>
+  <article class="panel spaced">
+    <h2>Choose one example for the recording</h2>
+    <p>Check the case with the data owner first. Aim for about three minutes. Explain the question, data and method, demonstrate the result, then give one insight and its limitation. Record your own audio and stay under four minutes.</p>
+    <div class="rows">
+      <div><h3>Show a rank change</h3><p><a href="../?method=bm25&amp;k=5&amp;select=Sumatriptan" target="_blank" rel="noopener">Migraine and Sumatriptan</a>. Turn on BBB and follow rank 5 → 4. Open the first PMID. Use Search this drug to show why the reverse order stays fixed.</p></div>
+      <div><h3>Explain a missed pair</h3><p><a href="../?disease=Alzheimer%20Disease&amp;method=bm25" target="_blank" rel="noopener">Alzheimer Disease</a>. Click Check a pair, enter Donepezil and press Check. 424 papers link the pair, with 19 in the BM25 pool. The ingredient gate still excludes the drug.</p></div>
+      <div><h3>Show the trade-off</h3><p>Compare <a href="../?method=hybrid&amp;bbb=1&amp;select=Zolmitriptan" target="_blank" rel="noopener">Zolmitriptan for migraine</a> (8 → 18) and <a href="../?disease=Epilepsy&amp;method=hybrid&amp;bbb=1&amp;select=Stiripentol" target="_blank" rel="noopener">Stiripentol for epilepsy</a> (11 → 10). Both labels need review before use.</p></div>
+      <div><h3>Explore aggregation</h3><p><a href="../?disease=Stroke&amp;method=bm25&amp;k=20&amp;select=Alteplase" target="_blank" rel="noopener">Stroke and Alteplase</a>. Switch Best paper to Sum and follow rank 16 → 5. Across eight disease queries BM25 recall rose from 32.7% to 50.1%. Stroke accounts for 12.5 points of that change. This exploratory comparison has no held-out test set.</p></div>
+    </div>
+  </article>
+  <div class="line head"><h2>Figures for the report and video</h2><span class="small">PNG for video · SVG for editing</span></div>
+  <div class="gallery">__FIGURES__</div>
+  <div class="two">
+    <article class="panel"><h2>Data and evaluation</h2>
+      <div class="links">
+        <a href="../results/ingestion-report.json">Input counts and checksums <small>JSON</small></a>
+        <a href="../results/diseases.csv">Disease counts <small>CSV</small></a>
+        <a href="../results/annual.csv">Year-by-year sampling <small>CSV</small></a>
+        <a download href="../results/pmids.jsonl">PMID and filter ledger <small>JSONL</small></a>
+        <a href="../results/policies.csv">Alternative label rules <small>CSV</small></a>
+        <a href="../results/per-query.csv">Per-query results <small>CSV</small></a>
+        <a href="../results/paired.csv">Paired differences <small>CSV</small></a>
+      </div>
+    </article>
+    <article class="panel"><h2>Trace a finding</h2>
+      <div class="links">
+        <a href="../results/positive-traces.csv">Known positive pairs <small>CSV</small></a>
+        <a href="../results/paper-traces.csv">Hybrid paper matches <small>CSV</small></a>
+        <a href="../results/bbb-movements.csv">BBB rank changes <small>CSV</small></a>
+        <a href="../results/weights.csv">Seven weight settings <small>CSV</small></a>
+        <a href="../results/aggregation.csv">Paper aggregation <small>CSV</small></a>
+        <a href="../results/aggregation-by-query.csv">Aggregation by query <small>CSV</small></a>
+        <a href="__REPO__/blob/main/docs/references.md">Source papers and citations <small>GitHub ↗</small></a>
+      </div>
+    </article>
+  </div>
+</section>
+</main>
+<footer class="wrap">
+  <span>DrugRePurposeIR · SI 650 · <a href="__REPO__/commit/__REV__">Build __SHORT__</a></span>
+  <span>Derived from PubMed, Drugs@FDA, B3DB and <a href="https://doi.org/10.1038/sdata.2017.29">repoDB</a> (Brown &amp; Patel, AACT and DrugBank, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). <a href="__REPO__/blob/main/docs/references.md">Source notes</a></span>
+</footer>
+<script type="application/json" id="work">__TASKS__</script>
+</body>
+</html>

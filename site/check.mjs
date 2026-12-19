@@ -55,3 +55,37 @@ assert.equal(api("/trace",migraine).position,5);
 assert.equal(api("/trace",{...migraine,feasibility:true}).position,4);
 assert.throws(()=>api("/search",{...migraine,query:"Missing name"}));
 console.log("Verified",checks,"rankings and searched",data.entities.length,"queries across three methods.");
+
+// Check the inputs that the two review pages and shared checklist embed at build time.
+const payload = (name, id) => {
+  const html = read("tracker/"+name+".html");
+  for (const [,body] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    new Function(body); // Compile only, without executing code or accessing the DOM.
+  }
+  return JSON.parse(html.match(new RegExp('<script[^>]*id="'+id+'"[^>]*>(.*?)</script>'))[1]);
+};
+const tasks = payload("index","work");
+assert.equal(tasks.length,22);
+assert.equal(new Set(tasks.map(t => t.id)).size,tasks.length);
+const review = payload("Review","source");
+assert.equal(review.public, true);
+const rows = review["pair-review"];
+assert.equal(rows.length,139);
+assert.equal(rows.filter(r => r.flags.includes("no_exact_FDA_match")).length,42);
+assert.equal(rows.filter(r => r.flags.includes("approved_and_stopped")).length,5);
+assert.equal(rows.filter(r => r.flags.includes("check_name")).length,12);
+assert.equal(rows.filter(r => r.flags.includes("BBB_conflict")).length,13);
+assert.equal(rows.filter(r => r.indication_names.includes("|")).length,40);
+assert.ok(review.applications["DONEPEZIL HYDROCHLORIDE"].includes("NDA020690"));
+for (const r of rows) {
+  assert.ok(review.events.some(t=>t.drug_id===r.drug_id && t.disease_id===r.disease_id));
+  for (const name of (r.matched||r.possible_ingredients).split("|").filter(Boolean)) {
+    assert.ok(review.applications[name]?.length);
+  }
+}
+assert.doesNotMatch(JSON.stringify(review),/"(reviewer|notes|reason|abstract|title|snippet)":/);
+const sample = payload("Papers","source");
+assert.equal(sample.papers.length,70);
+assert.equal(sample.sources,undefined);
+assert.ok(sample.papers.every(p=>!p.reviewer&&!p.relation&&!p.context&&!p.notes));
+console.log("Verified the team checklist, grouped review prompts and paper sample.");
