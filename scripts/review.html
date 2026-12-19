@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrugRePurposeIR · Source review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f9;color:#173345;font:15px/1.44 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1260px;margin:auto;padding:26px}
+h1,h2,p{margin:0 0 9px}
+h1{font-size:27px}h2{font-size:24px}
+h3{font-size:16px;margin:22px 0 8px}
+small,.muted{color:#4b6775;font-size:14px}
+aside,article,header{border:1px solid #d7e1e5;border-radius:12px;background:#fff}
+header,article{padding:23px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+header div:first-child{max-width:670px}
+.grid{display:grid;grid-template-columns:minmax(280px,1fr) 1.7fr;gap:18px;margin-top:17px;align-items:start}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input,button,select,textarea{font:inherit;color:inherit;background:white;padding:10px;border:1px solid #b1c4ce;border-radius:7px;max-width:100%}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:default}
+button:hover{background:#e2f3ef;color:#094b4a}
+#rows button{border:0;border-radius:0;display:block;text-align:left;padding:13px 18px;width:100%;border-top:1px solid #e6edf0}
+#rows button[aria-pressed=true]{background:#e5f5f1;box-shadow:inset 4px 0 #017768}
+#rows{overflow:auto;max-height:65vh}
+#rows span{float:right;font-size:13px;color:#49706c}
+#rows small{display:block;font-weight:400}
+.primary{background:#006c5e;color:white;border:0;padding:10px 16px}
+.bar{padding:16px}.bar input,.bar select,textarea,#ingredient,#decision{display:block;width:100%;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;overflow-wrap:anywhere}
+td,th{border-bottom:1px solid #dee8ed;padding:8px 7px 8px 0;vertical-align:top}
+#flags{color:#9e530b;margin-top:7px}
+label{display:block;margin:13px 0 5px;font-weight:600}
+#ready{min-height:22px;color:#006c5e;margin-top:9px}
+a{color:#006c5e}
+code{font-size:13px}
+summary{cursor:pointer}
+article details{margin:12px 0;color:#245367}
+article details div{max-height:150px;overflow:auto;overflow-wrap:anywhere}
+.grid>*{min-width:0;overflow-wrap:anywhere}
+@media(max-width:800px){main{padding:10px}.grid{grid-template-columns:1fr}#rows{max-height:220px}header,article{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>DrugRePurposeIR · Source review</h1><p id="study" class="muted"></p>
+<p class="muted">Investigate drug identity and indication labels. You can leave any row undecided. Changes stay in this tab until you download them.</p>
+<details><summary>How to record a decision</summary>
+<p>Check the specific indication and identifier in the source events. A stopped trial alone cannot establish that a drug is ineffective. If the mapping is uncertain, leave the row pending or mark it unjudged and record why.</p>
+<p>An ingredient decision applies to the entire drug ID. Check an <a href="https://www.accessdata.fda.gov/scripts/cder/daf/" target="_blank" rel="noopener">FDA application</a> before using a suggestion. Similar spelling is insufficient. Specify the application or source in the reason.</p>
+<p>Download both CSV files before closing this tab. Only reviewed decisions appear. Keep a copy before merging with earlier reviews. The team can apply them via <code>data_new/Reviewed/</code>.</p>
+</details></div>
+<div><div class="row"><button id="pairs" disabled>Save pairs.csv</button><button id="ingredients" disabled>Save ingredients.csv</button></div>
+<div id="ready" role="status"></div></div>
+</header>
+<div class="grid">
+<aside><div class="bar"><input id="q" aria-label="Filter records" type="search" placeholder="Search drug, disease or ID">
+<select id="filter" aria-label="Queue"></select><small id="total"></small></div><div id="rows"></div></aside>
+<article>
+<div id="context"></div>
+<form id="review">
+<label for="reviewer">Reviewer</label><input id="reviewer" type="text" autocomplete="off" required>
+<label for="decision">Pair outcome</label><select id="decision"><option value="">Leave pending</option><option value="relevant">Relevant</option><option value="non_relevant">Judged negative</option><option value="unjudged">Unjudged</option></select>
+<div id="ingredientBlock"><label for="ingredient">Verified ingredient for this DrugBank ID</label><input id="ingredient" type="text" list="matches" autocomplete="off" placeholder="Leave blank unless verified"><datalist id="matches"></datalist><small id="candidates"></small></div>
+<label for="reason">Reason and source</label><textarea id="reason" rows="2" required></textarea>
+<div class="row"><button class="primary">Record decision</button><button type="button" id="clear">Clear pair</button><button type="button" id="clearDrug">Clear ingredient</button></div>
+<div id="status" role="status"></div>
+</form>
+</article>
+</div>
+</main>
+<script type="application/json" id="source">__DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const data=JSON.parse($("source").textContent), rows=data["pair-review"];
+$("study").textContent="Run "+data.run+" · "+rows.length+" mapped pairs";
+const pairs=new Map(), ingredients=new Map();
+const flags={approved_and_stopped:"Approved and stopped",check_name:"Identity check",no_exact_FDA_match:"Missing FDA match",BBB_conflict:"Conflicting BBB labels"};
+const label=x=>x.replaceAll("_"," ");
+const filters=[["All pairs",r=>true],...Object.keys(flags).map(key=>[flags[key],r=>r.flags.includes(key)]),
+  ["Multiple indications",r=>r.indication_names.includes("|")],["Policy disagreement",r=>r.primary!==r.update],
+  ["BBB uses a stripped name",r=>r.bbb_check?.stripped_rows],["Source mismatch",r=>r.bbb_check && !r.bbb_check.reproduced]];
+$("filter").innerHTML=filters.map(([t,f],i)=>'<option value="'+i+'">'+t+" ("+rows.filter(f).length+")</option>").join("");
+let current=0, dirty=false;
+function list(reset=false) {
+ const needle=$("q").value.trim().toLowerCase();
+ const matches=rows.map((r,i)=>({r,i})).filter(({r})=>filters[+$("filter").value][1](r)&&
+   [r.drug_name,r.drug_id,r.disease_id,label(r.disease_id),r.indication_names,r.indication_ids].join(" ").toLowerCase().includes(needle));
+ if(reset && matches.length) current=matches[0].i;
+ $("total").textContent=matches.length+" pairs, sorted by flags then shared papers";
+ $("rows").innerHTML=matches.map(({r,i})=>'<button data-idx="'+i+'" aria-pressed="'+(i===current)+'"><span>'+r.shared+' papers</span>'+
+    (pairs.has(i)||ingredients.has(r.drug_id)?"✓ ":"")+esc(r.drug_name||r.drug_id)+'<small>'+esc(label(r.disease_id))+" · "+esc(r.drug_id)+'</small></button>').join("");
+ $("rows").querySelectorAll("button").forEach(b=>b.onclick=()=>{current=+b.dataset.idx;list();detail();});
+ if(reset){$("rows").scrollTop=0;detail();}
+ document.querySelector("article").hidden=!matches.length;
+ $("pairs").disabled=!pairs.size;
+ $("ingredients").disabled=!ingredients.size;
+ $("ready").textContent=pairs.size+" pair decisions and "+ingredients.size+" ingredient decisions";
+}
+function detail(){
+ const r=rows[current];
+ const events=data.events.filter(t=>t.drug_id===r.drug_id&&t.disease_id===r.disease_id);
+ const names=(r.matched||r.possible_ingredients).split("|").filter(Boolean);
+ const applications=names.map(n=>'<p><strong>'+esc(n)+'</strong><br>'+esc(data.applications[n].join(" · "))+'</p>').join("");
+ const b=r.bbb_check;
+ $("context").innerHTML='<small>'+esc(r.drug_id)+' · '+esc(label(r.disease_id))+' · '+r.shared+' shared papers</small><h2>'+
+    esc(r.drug_name||"Unresolved catalogue name")+'</h2><p id="flags">'+r.flags.split("|").filter(Boolean).map(k=>esc(flags[k])).join(" / ")+'</p>'+
+    '<p>Catalogue names in the underlying records</p><p class="muted">'+esc(r.source_names.replaceAll("|",", "))+'</p>'+
+    '<p>FDA match <b>'+esc(r.approval_match)+'</b> &nbsp; BBB <b>'+esc(r.bbb)+'</b></p>'+
+    (b?'<p class="muted">B3DB rows · '+b.positive_rows+' positive, '+b.negative_rows+' negative. '+b.exact_rows+' direct and '+b.stripped_rows+' stripped name matches.'+(b.reproduced?'':' Check source mismatch.')+'</p>':'')+
+    (names.length?'<details><summary>FDA application numbers · '+(r.matched?'matched':'possible')+' ingredients</summary><div>'+applications+'</div><small>See approval-sources.csv for product and route details. Product dates cannot date indications.</small></details>':'')+
+    '<h3>repoDB events for this mapping</h3><table><thead><tr><th>Name</th><th>Indication</th><th>ID</th><th>Status</th><th>Phase</th></tr></thead><tbody>'+
+    events.map(t=>'<tr>'+[t.drug_name||"(missing)",t.ind_name,t.ind_id,t.status,t.phase||"—"].map(x=>'<td>'+esc(x)+'</td>').join("")+'</tr>').join("")+'</tbody></table>'+
+    '<p class="muted">Current rule · '+esc(label(r.primary))+' &nbsp; Update rule · '+esc(label(r.update))+'</p>';
+ const p=pairs.get(current), a=ingredients.get(r.drug_id);
+ $("ingredientBlock").hidden=r.approval_match!=="unknown";
+ $("decision").value=p?.decision||"";
+ $("matches").innerHTML=r.possible_ingredients.split("|").filter(Boolean).map(k=>'<option value="'+esc(k)+'">').join("");
+ $("candidates").textContent=r.possible_ingredients?"Suggestions only · "+r.possible_ingredients.replaceAll("|",", "):"No suggestion. Verify the source before mapping.";
+ $("ingredient").value=a?.ingredient||"";
+ $("reason").value=p?.reason||a?.reason||"";
+ $("status").textContent="";
+}
+$("q").oninput=$("filter").onchange=()=>list(true);
+$("review").onsubmit=event=>{
+ event.preventDefault();
+ const r=rows[current], reviewer=$("reviewer").value.trim(), reason=$("reason").value.trim();
+ const decision=$("decision").value, ingredient=$("ingredient").value.trim();
+ if((!decision&&!ingredient)||!reviewer||!reason){$("status").textContent="Provide a decision, reviewer and reason.";return;}
+ const drug_id=r.drug_id;
+ if(decision)pairs.set(current,{drug_id,disease_id:r.disease_id,decision,reviewer,reason});
+ if(ingredient&&ingredients.get(drug_id)?.ingredient!==ingredient)ingredients.set(drug_id,{drug_id,ingredient,reviewer,reason});
+ dirty=true;list();detail();$("status").textContent="Recorded in this tab. Save the CSV files before closing.";
+};
+$("clear").onclick=()=>{dirty=pairs.delete(current)||dirty;list();detail()};
+$("clearDrug").onclick=()=>{dirty=ingredients.delete(rows[current].drug_id)||dirty;list();detail()};
+function save(source,name){
+ const arr=[...source.values()];if(!arr.length)return;
+ function quote(s){return '"'+String(s).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';}
+ const body=[Object.keys(arr[0]).join(","),...arr.map(r=>Object.values(r).map(quote).join(","))].join("\r\n");
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(new Blob([body+"\r\n"],{type:"text/csv;charset=UTF-8"}));
+ link.download=name+".csv";link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+$("pairs").onclick=()=>save(pairs,"pairs");
+$("ingredients").onclick=()=>save(ingredients,"ingredients");
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
+list(true);
+</script>
+</body>
+</html>

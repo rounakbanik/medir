@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from .engine import SearchEngine
+from .indexing import signature
 from .io import atomic_text, digest, read_jsonl, write_json, write_jsonl
 from .models import Judgment
 from .reference_adapter import LEXICAL_METHODS, reference_metrics
@@ -87,9 +88,12 @@ def bootstrap(values, samples=1000, seed=650):
         return {"mean": mean, "ci95": None, "n": len(values)}
     # Use a local generator so evaluation does not change unrelated global random state.
     rng = np.random.default_rng(seed)
-    means = np.array(
-        [np.mean(rng.choice(values, len(values), replace=True)) for _ in range(samples)]
-    )
+    # Bound the size of each resampled array for large runs.
+    means = np.empty(samples)
+    block = max(1, 500_000 // len(values))
+    for i in range(0, samples, block):
+        n = min(block, samples - i)
+        means[i : i + n] = rng.choice(values, (n, len(values)), replace=True).mean(axis=1)
     return {"mean": mean, "ci95": np.quantile(means, [0.025, 0.975]).tolist(), "n": len(values)}
 
 
@@ -130,6 +134,30 @@ def pair_judgments(rows, settings):
         else:
             labels[pair] = values.pop()
     return labels, dict(excluded)
+
+
+def paired_metrics(rows, comparison, baseline, settings):
+    """Resample matched query differences only within the direction being compared."""
+
+    def selected(method):
+        return {(r["direction"], r["query_id"]): r for r in rows if r["method"] == method}
+
+    a, b = selected(comparison), selected(baseline)
+    if not a or a.keys() != b.keys():
+        raise ValueError("Paired methods must cover the same nonempty set of queries")
+    result = {}
+    for direction in sorted({key[0] for key in a}):
+        keys = [key for key in sorted(a) if key[0] == direction]
+        metrics = sorted({m for key in keys for m in a[key] if "@" in m})
+        result[direction] = {
+            m: bootstrap(
+                [a[key][m] - b[key][m] for key in keys if m in a[key] and m in b[key]],
+                settings.evaluation.bootstrap_samples,
+                settings.retrieval.seed,
+            )
+            for m in metrics
+        }
+    return result
 
 
 def evaluate(settings, methods=None, directions=None, output: Path | None = None, max_queries=None):
@@ -235,6 +263,7 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
                 "relevant_eligible": len(eligible),
                 "relevant_in_corpus": len(covered),
                 "relevant_direct_evidence": len(direct),
+                "relevant_eligible_direct": len(direct & eligible),
             }
         )
     if not query_manifest:
@@ -255,6 +284,11 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
             ranked = [result.entity.id for result in response.results]
             # Evaluate final entity IDs, not paper IDs or raw model scores.
             metrics = ranking_metrics(ranked, q["judgments"], settings.evaluation.ks)
+            for k in settings.evaluation.ks:
+                metrics[f"empty@{k}"] = int(not ranked)
+                metrics[f"direct_ceiling@{k}"] = (
+                    min(k, q["relevant_eligible_direct"]) / q["relevant_total"]
+                )
             entity = engine.registry.entities[q["query_id"]]
             if q["direction"] == "disease-to-drug" and entity.cns:
                 for k in settings.evaluation.ks:
@@ -318,6 +352,13 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
                 )
                 for key in metric_keys
             }
+    paired_by_direction = {}
+    for comparison in methods:
+        bases = {"bm25", comparison.removesuffix("+feasibility")} - {comparison}
+        for base in sorted(bases.intersection(methods)):
+            paired_by_direction[f"{comparison} minus {base}"] = paired_metrics(
+                per_query, comparison, base, settings
+            )
     # Use a new UTC-named run folder by default; never overwrite an earlier summary.
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     output = output or settings.paths.runs / stamp
@@ -333,6 +374,12 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
             "exclusions": exclusions,
             "metrics": summary,
             "paired_deltas": paired,
+            "paired_by_direction": paired_by_direction,
+            "source_sha256": signature(
+                {p.name: digest(p) for p in sorted(Path(__file__).parent.glob("*.py"))}
+            ),
+            "settings_sha256": signature(settings.model_dump(exclude={"paths"})),
+            "index_inputs": engine.manifest["inputs"],
             "index_hash": engine.manifest["index_hash"],
             "judgments_sha256": digest(settings.paths.processed / "judgments.jsonl"),
             "model_revisions": engine.model_revisions,
@@ -358,27 +405,24 @@ def evaluate(settings, methods=None, directions=None, output: Path | None = None
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         writer.writerows(per_query)
-    lines = [
-        "# Evaluation run",
-        "",
-        f"Mode: {settings.evaluation.mode}",
-        f"Queries: {len(query_manifest)}; all metrics are macro averages over queries.",
-        "",
-        "| Method | Recall@10 | MAP@10 | MRR@10 | nDCG@10 |",
-        "|---|---:|---:|---:|---:|",
-    ]
-    for variant in methods:
-        data = summary[variant]["both"]
-        cells = [
-            f"{data[key]['mean']:.4f}" if key in data else "—"
-            for key in ["recall@10", "map@10", "mrr@10", "ndcg@10"]
+    lines = ["# Indication recovery", "", f"Index `{engine.manifest['index_hash']}`", ""]
+    for direction in directions:
+        size = sum(q["direction"] == direction for q in query_manifest)
+        lines += [
+            f"## {direction} · {size} queries",
+            "",
+            "| Method | Recall@10 | MRR@10 | nDCG@10 | Unjudged@10 |",
+            "|---|---:|---:|---:|---:|",
         ]
-        lines.append("| " + " | ".join([variant, *cells]) + " |")
-    lines += [
-        "",
-        "These starter-corpus results measure known indication recovery. "
-        "See summary.json for confidence intervals, exclusions, and limitations.",
-    ]
+        for variant in methods:
+            data = summary[variant][direction]
+            cells = [
+                f"{data[key]['mean']:.4f}" if data.get(key, {}).get("mean") is not None else "—"
+                for key in ["recall@10", "mrr@10", "ndcg@10", "unjudged@10"]
+            ]
+            lines.append("| " + " | ".join([variant, *cells]) + " |")
+        lines.append("")
+    lines.append("Macro means by query. See summary.json for intervals and exclusions.")
     atomic_text(output / "README.md", "\n".join(lines) + "\n")
     # LATEST is a text pointer, not a directory containing another copy of the run.
     atomic_text(settings.paths.runs / "LATEST", str(output.resolve()) + "\n")

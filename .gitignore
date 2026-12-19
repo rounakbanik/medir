@@ -10,6 +10,8 @@ __pycache__/
 data/raw/**
 data/processed/**
 data/demo/**
+data_new/
+delivery/
 artifacts/**
 runs/**
 !data/raw/**/.gitkeep

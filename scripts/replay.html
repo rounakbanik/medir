@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DrugRePurposeIR · Benchmark replay</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#143445;background:#f4f7f8;margin:0;font-variant-numeric:tabular-nums}
+main{max-width:1160px;margin:auto;padding:32px}
+h1,h2,p{margin:0 0 10px}
+h1{font-size:30px}h2{font-size:23px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:22px 0 16px}
+label{font-size:13px;color:#465e6d;font-weight:600;display:block}
+label:nth-child(2){flex:1;min-width:210px}
+select{appearance:auto;font:500 16px -apple-system,BlinkMacSystemFont,sans-serif;display:block;width:100%;padding:12px 8px;margin-top:5px;border-radius:8px;background:white;color:#143445;border:1px solid #c1d1d8}
+section{background:white;border:1px solid #d7e2e8;border-radius:14px;overflow:auto;margin-bottom:18px}
+.summary{background:#123848;color:white;padding:23px 25px;border-radius:13px 13px 0 0}
+.summary p{color:#cce2e7;margin:0}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:15px}
+td,th{padding:11px 16px;border-bottom:1px solid #e3eaee}
+th{color:#4c6573;font-size:13px}
+td:nth-child(3),td:nth-child(4),td:nth-child(5),th:nth-child(3),th:nth-child(4),th:nth-child(5){text-align:right}
+.hit{color:#006450;background:#e4f6ef}.neg{color:#914416}
+a{color:#00695d;font-weight:550}
+.note{font-size:14px;color:#4f6675}
+.pad{padding:20px 24px}
+#hits{display:flex;gap:22px;flex-wrap:wrap}
+#pairs{font-size:15px;line-height:1.8}
+@media(max-width:680px){main{padding:14px}header{gap:12px}label:nth-child(2){order:3;width:100%}td,th{padding:10px}.summary,.pad{padding:16px}h1{font-size:25px}.summary{position:sticky;left:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>DrugRePurposeIR · Benchmark replay</h1>
+<p class="note" id="about"></p>
+<p class="note">These are saved rankings with provisional repoDB labels. Live searches and abstract excerpts are available in the local app with the source data.</p>
+<header>
+<label>Direction<select id="dir"><option value="disease-to-drug">Disease → drugs</option><option value="drug-to-disease">Drug → diseases</option></select></label>
+<label>Query<select id="query"></select></label>
+<label>Method<select id="method"></select></label>
+<label>Cutoff<select id="k"></select></label>
+</header>
+<section>
+<div class="summary"><h2 id="title"></h2><p id="hits"></p></div>
+<table><thead><tr><th>Rank</th><th>Candidate</th><th>Score</th><th>BBB term</th><th>Papers</th><th>Label</th><th>PMIDs</th></tr></thead>
+<tbody id="rows"></tbody></table></section>
+<section class="pad"><h2>Known positives outside this cutoff</h2><p id="pairs"></p><p class="note" id="methodnote"></p></section>
+<p class="note">A linked paper can discuss two entities separately. A stopped trial counts as a judged negative in this benchmark. Unknown pairs stay unjudged. No result establishes a treatment effect.</p>
+</main>
+<script type="application/json" id="source">__DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {queries,names,study}=JSON.parse($("source").textContent);
+const methods={bm25:"BM25",dense:"Dense",hybrid:"Hybrid",abc:"ABC",random:"Random","cross-encoder":"Cross-encoder"};
+const name=m=>methods[m.split("+")[0]]+(m.includes("+")?" + BBB":"");
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const fill=(id,items)=>$(id).replaceChildren(...items.map(([v,t])=>new Option(t,v)));
+$("about").textContent=Object.keys(queries).length+" queries · "+study.positives+" positive pairs · "+study.negatives+" judged negatives · index "+study.index_hash.slice(0,10)+" · "+study.run;
+fill("method",Object.keys(study.metrics).map(m=>[m,name(m)]));$("method").value=study.metrics.hybrid?"hybrid":"bm25";
+fill("k",study.ks.map(k=>[k,"Top "+k]));$("k").value="10";
+function show(){
+ const q=queries[$("query").value], m=$("method").value, k=+$("k").value;
+ const ranked=q.rankings[m].slice(0,k), labels=q.judgments;
+ const positives=Object.keys(labels).filter(i=>labels[i]===1);
+ const missing=positives.filter(i=>!ranked.includes(i));
+ const n=positives.length, count=n-missing.length;
+ const total=study.metrics[m][q.direction]["recall@"+k];
+ $("title").textContent=names[q.query_id]+" · "+name(m);
+ $("hits").textContent=count+" of "+n+" positives found · Recall@"+k+" "+(count/n).toFixed(3)+" · Direction mean "+total.toFixed(3)+" · "+ranked.length+" returned";
+ $("rows").innerHTML=ranked.map((id,i)=>{
+  const [score,adj,papers,pmids]=q.details[m][i];
+  const cls=labels[id]===1?"hit":labels[id]===0?"neg":"";
+  const label=cls==="hit"?"Positive":cls==="neg"?"Negative":"Unjudged";
+  const links=pmids.map(p=>'<a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/'+p+'/">'+p+'</a>').join(" &nbsp; ");
+  return '<tr class="'+cls+'"><td>'+(i+1)+'</td><td>'+esc(names[id]||id)+'</td><td>'+score.toFixed(4)+'</td><td>'+adj.toFixed(2)+'</td><td>'+papers+'</td><td>'+label+'</td><td>'+(links||"—")+'</td></tr>';
+ }).join("")||'<tr><td colspan="7">No result returned for this query.</td></tr>';
+ $("pairs").textContent=missing.map(i=>names[i]||i).join(", ")||"All known positives appeared.";
+ $("methodnote").textContent=m==="abc"?"ABC links papers through shared MeSH terms. These are indirect links.":m==="random"?"The random baseline includes candidates without papers.":"The score uses the best linked paper for each candidate. Up to three PMIDs appear per result.";
+}
+function direction(){
+ const list=Object.keys(queries).filter(q=>queries[q].direction===$("dir").value).sort((a,b)=>names[a].localeCompare(names[b]));
+ fill("query",list.map(i=>[i,names[i]]));
+ if(list.includes("disease:migraine"))$("query").value="disease:migraine";
+ show();
+}
+$("dir").onchange=direction;
+$("query").onchange=$("method").onchange=$("k").onchange=show;
+direction();
+</script>
+</body></html>

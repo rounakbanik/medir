@@ -6,7 +6,7 @@ source data retain their own licenses; this repository does not relicense them.
 
 ## Relation to the proposal
 
-The Data section of [Project Proposal.pdf](<../Project Proposal.pdf>) specifies PubMed,
+The Data section of the team's project proposal specifies PubMed,
 DrugBank or openFDA, B3DB, repoDB, and RxNorm/DrugBank plus MeSH/MONDO identifiers. The current
 implementation uses the proposal's openFDA alternative. Its native loaders accept PubMed efetch
 XML, Drugs@FDA JSON/ZIP, B3DB classification TSV, and the original archived repoDB CSV/TSV.

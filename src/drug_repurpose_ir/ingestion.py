@@ -50,6 +50,45 @@ def fda_rows(path: Path):
         yield from value["results"] if isinstance(value, dict) else value
 
 
+def approved_ingredients(paths, counts):
+    """Yield single-ingredient products from original approved FDA applications."""
+    for path in paths:
+        # Downloader manifests share .json suffixes but are metadata, not FDA application exports.
+        if path.name.endswith(".manifest.json"):
+            continue
+        for row in fda_rows(path):
+            counts["fda_applications"] += 1
+            # Original approved submissions determine the earliest observed availability date.
+            dates = []
+            for sub in row.get("submissions", []):
+                if sub.get("submission_status") == "AP" and sub.get("submission_type") == "ORIG":
+                    try:
+                        dates.append(
+                            datetime.strptime(sub["submission_status_date"], "%Y%m%d").date()
+                        )
+                    except (KeyError, ValueError):
+                        pass
+            # An application listing alone is not enough; require an original AP submission.
+            approved = any(
+                s.get("submission_status") == "AP" and s.get("submission_type") == "ORIG"
+                for s in row.get("submissions", [])
+            )
+            if not approved:
+                counts["fda_without_original_approval"] += 1
+                continue
+            for product in row.get("products", []):
+                ingredients = product.get("active_ingredients", [])
+                # Combination approval cannot be transferred to each ingredient as standalone
+                # approval.
+                if len(ingredients) != 1:
+                    counts["fda_combination_products_skipped"] += 1
+                    continue
+                name = ingredients[0].get("name", "").strip()
+                if not name:
+                    continue
+                yield name, product, row["application_number"], min(dates) if dates else None
+
+
 def ingest(settings: Settings):
     """Normalize all configured raw inputs and write the reusable processed dataset.
 
@@ -75,6 +114,10 @@ def ingest(settings: Settings):
     arbitrarily named files in the project root or watch for changes in real time.
     """
     # Keep source exports and generated canonical files in different directories.
+    if settings.paths.team:
+        from .team import ingest_team
+
+        return ingest_team(settings)
     raw, output = settings.paths.raw, settings.paths.processed
     # Copy configured entities because source enrichment mutates canonical records.
     registry = Registry(d.model_copy(deep=True) for d in settings.diseases)
@@ -121,54 +164,23 @@ def ingest(settings: Settings):
                     )
                 )
     # Stage 2: attach independent FDA approval evidence to single-ingredient entities.
-    for path in files("openfda", (".json.zip", ".json")):
-        # Downloader manifests share .json suffixes but are metadata, not FDA application exports.
-        if path.name.endswith(".manifest.json"):
-            continue
-        for row in fda_rows(path):
-            counts["fda_applications"] += 1
-            # Original approved submissions determine the earliest observed availability date.
-            dates = []
-            for sub in row.get("submissions", []):
-                if sub.get("submission_status") == "AP" and sub.get("submission_type") == "ORIG":
-                    try:
-                        dates.append(
-                            datetime.strptime(sub["submission_status_date"], "%Y%m%d").date()
-                        )
-                    except (KeyError, ValueError):
-                        pass
-            # An application listing alone is not enough; require an original AP submission.
-            approved = any(
-                s.get("submission_status") == "AP" and s.get("submission_type") == "ORIG"
-                for s in row.get("submissions", [])
+    for name, product, application, since in approved_ingredients(
+        files("openfda", (".json.zip", ".json")), counts
+    ):
+        existing = registry.resolve(name, "drug")
+        aliases = [product["brand_name"]] if product.get("brand_name") else []
+        registry.add(
+            Entity(
+                id=existing.id if existing else drug_id(name),
+                kind="drug",
+                name=name,
+                aliases=aliases,
+                approved=True,
+                approved_since=since,
+                identifiers={"fda_application": [application]},
+                sources=["openfda:drugsfda"],
             )
-            if not approved:
-                counts["fda_without_original_approval"] += 1
-                continue
-            for product in row.get("products", []):
-                ingredients = product.get("active_ingredients", [])
-                # Combination approval cannot be transferred to each ingredient as standalone
-                # approval.
-                if len(ingredients) != 1:
-                    counts["fda_combination_products_skipped"] += 1
-                    continue
-                name = ingredients[0].get("name", "").strip()
-                if not name:
-                    continue
-                existing = registry.resolve(name, "drug")
-                aliases = [product["brand_name"]] if product.get("brand_name") else []
-                registry.add(
-                    Entity(
-                        id=existing.id if existing else drug_id(name),
-                        kind="drug",
-                        name=name,
-                        aliases=aliases,
-                        approved=True,
-                        approved_since=min(dates) if dates else None,
-                        identifiers={"fda_application": [row["application_number"]]},
-                        sources=["openfda:drugsfda"],
-                    )
-                )
+        )
 
     # Explicit aliases let users reconcile salts, brands, and external source IDs without guessing.
     for path in files("local", ("aliases.csv",)):

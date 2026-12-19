@@ -1,125 +1,40 @@
 # DrugRePurposeIR
 
-Search biomedical literature for drug repurposing candidates. Enter a disease or drug and get
-ranked results with supporting PubMed abstracts. The initial scope is neurological and
-infectious diseases.
+Search PubMed in both directions. Choose a disease to find drugs or a drug to find diseases. Each result shows linked papers and the effect of an optional blood–brain barrier (BBB) score adjustment. A link can be incidental. Use the abstracts to check what the paper studied.
 
-The Python backend uses our assignment code from `reference/starter-code` for indexing,
-scoring, and MAP/nDCG. Packaged copies are in [ir/](src/drug_repurpose_ir/ir), with the original
-comments and docstrings preserved.
+## Run the interactive demo
 
-## Setup
-
-Use Python 3.12. Run these commands from the project root:
+Use Python 3.12 from this directory. The first install needs internet access.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[api,dev]'
-drugir run --download --dense
+python -m pip install -r requirements-lock.txt
+python -m pip install -e '.[api,dev]'
+drugir run --config configs/demo.yaml
+drugir serve --config configs/demo.yaml --port 8650
 ```
 
-This downloads PubMed, openFDA Drugs@FDA, B3DB, repoDB, and the embedding model, then builds
-the indexes. A Mac CPU works; a GPU is optional. Data and models are git-ignored, so a fresh
-clone needs its own downloads. See [.env.example](.env.example) for optional NCBI credentials.
+Open [the explorer](http://127.0.0.1:8650/). Choose **Brain disease**, select a result, compare BBB scores and use **Search this drug**. The demo is fictional and runs offline after installation. Press Ctrl+C to stop the server.
 
-If raw data is already present, use `drugir run --dense` without `--download`.
-For a small offline example, follow the [demo instructions](docs/usage.md#try-the-demo).
+## Check the recorded study
 
-## Search
+Open **results/Explore.html** directly from the unpacked ZIP to check real queries, method scores and PMIDs in a browser. The code archive includes compact rankings and judgments in `results/`. This check uses just the Python standard library, without model downloads, private sources or a running server.
 
 ```bash
-# Disease → drugs
-drugir search "Alzheimer's" --method hybrid --k 5
-
-# Drug → diseases
-drugir search abacavir --direction drug-to-disease --method hybrid --k 5
+python scripts/verify_results.py results
 ```
 
-Use `--method bm25` for lexical search or add `--feasibility` for BBB reranking.
-Search prints JSON; `--output runs/search.json` saves it. Read `entity.name` and the supporting
-`evidence` titles, URLs, and excerpts. Scores are relative to the query, not probabilities.
+It recomputes Recall, MRR, nDCG, the unjudged fraction, returned length and empty rate from ranked IDs in both directions. It also checks the PMID counts, rebuilds the forward hybrid lists from paper scores and verifies the BBB weight sweep. With NumPy installed, `python scripts/verify_intervals.py results` checks the paired bootstrap intervals and leave-one-out calculations. See `results/figures/` for the charts. In the original workspace, pass the chosen `runs/neuro/<name>/results` directory instead.
 
-To try searches in a browser:
+## Run the 12-disease study
+
+This configuration uses the team's neurological exports and an independent Drugs@FDA snapshot. See [inputs, review files and experiments](docs/neuro.md) for the exact layout and rebuild commands. If the index is already built, start here.
 
 ```bash
-drugir serve
+drugir serve --config configs/neuro.yaml --port 8650
 ```
 
-Keep that terminal running and open [localhost:8000/docs](http://127.0.0.1:8000/docs).
-Expand **POST /search** and click **Try it out**. See the
-[browser walkthrough and Python examples](docs/usage.md) for request bodies and other query types.
+Try **Migraine**, switch between **Best paper** and **Sum**, and inspect any rank change with the BBB switch. In **Check a pair**, use **Alzheimer Disease** and **Donepezil** to inspect the filtering stages. **Benchmark** opens after a matching run has been analyzed. The paper score and final candidate score use different scales.
 
-## Add data
-
-Use these folders and filename endings:
-
-| Data | Location | Format |
-|---|---|---|
-| PubMed | `data/raw/pubmed/` | Efetch `.xml` / `.xml.gz` |
-| openFDA | `data/raw/openfda/` | Drugs@FDA `.json` / `.json.zip` |
-| B3DB | `data/raw/b3db/` | Classification `.tsv` / `.tsv.gz` |
-| repoDB | `data/raw/repodb/` | Original archive `.csv` / `.tsv` |
-| Collected papers | `data/raw/local/team.documents.jsonl` | JSONL; requires `id`, `abstract` |
-| Drugs/diseases | `data/raw/local/team.entities.jsonl` | JSONL; requires `id`, `kind`, `name` |
-| Extra names | `data/raw/local/team.aliases.csv` | CSV columns `entity_id,alias` |
-| Evaluation labels | `data/raw/local/team.judgments.jsonl` | JSONL; requires `drug_id`, `disease_id`, `relevance`, `source` |
-
-JSONL means one UTF-8 JSON object per line. For example, replace this with an actual paper:
-
-```jsonl
-{"id":"local:study-001","title":"Study title","abstract":"Text from the source abstract."}
-```
-
-The filename ending matters: `team.documents.jsonl` is recognized; `notes.jsonl` is ignored.
-IDs must stay consistent across files. PDFs and arbitrary CSVs need conversion first.
-Full schemas, examples, and proposal-source requirements are in the [data import guide](docs/adding-data.md).
-
-After adding or editing raw files:
-
-```bash
-drugir prepare
-drugir index --dense
-drugir doctor
-```
-
-Check `data/processed/ingestion-report.json` for the new inputs, duplicates, and linking issues.
-Edit raw files rather than generated files, and restart the API after rebuilding. Drugs need
-confirmed approval metadata to appear under the default settings.
-
-The current source plan uses openFDA instead of DrugBank. Full DrugBank, RxNorm, and MONDO
-releases require conversion to local records; structured targets/mechanisms are not loaded yet.
-
-## Evaluate
-
-```bash
-drugir evaluate --methods bm25,hybrid,hybrid+feasibility
-```
-
-Reports go under `runs/`. The current benchmark measures known indication recovery.
-See [metrics and evaluation rules](docs/methodology.md) and [current results](docs/reference-integration.md#evaluation-results).
-
-## Development
-
-Edit [configs/default.yaml](configs/default.yaml) for diseases, corpus size, model/device settings,
-and the time cutoff. Start in [cli.py](src/drug_repurpose_ir/cli.py) to follow a command or
-[engine.py](src/drug_repurpose_ir/engine.py) for retrieval.
-
-```bash
-pytest -q
-ruff check src tests scripts
-ruff format --check src tests scripts
-```
-
-## Documentation
-
-| Guide | Contents |
-|---|---|
-| [Adding data](docs/adding-data.md) | Source formats, folders, examples, and rebuild steps |
-| [Data contracts](docs/data-contracts.md) | Record fields and identifier mappings |
-| [Using the system](docs/usage.md) | Terminal, browser, and Python examples |
-| [Code and configuration](docs/codebase.md) | Pipeline, file map, settings, and troubleshooting |
-| [Evaluation](docs/methodology.md) | Metrics, output files, and time splits |
-| [Reference integration](docs/reference-integration.md) | Reused code, verification, and results |
-| [Sources](docs/sources.md) | Dataset versions, attribution, and licenses |
-| [Roadmap](docs/roadmap.md) | Remaining work |
+[Original mixed pilot](docs/pilot.md) · [Assignment code reuse](docs/reference-integration.md) · [Source records](docs/references.md) · [Local API](http://127.0.0.1:8650/docs)

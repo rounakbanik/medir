@@ -156,11 +156,12 @@ def cached_model_revision(model_name, revision=None):
     return revision
 
 
-def build_index(settings: Settings, dense=False):
+def build_index(settings: Settings, dense=False, embedding_device=None):
     """Build or reuse the lexical snapshot and optionally its dense embeddings.
 
     Args:
         settings: Paths, date restrictions, BM25 controls, and neural settings.
+        embedding_device: Optional device override for document encoding only.
         dense: Also build/validate the document embedding matrix when true.
 
     Returns:
@@ -229,14 +230,24 @@ def build_index(settings: Settings, dense=False):
         cached = json.loads(dense_meta.read_text()) if dense_meta.exists() else {}
         if cached.get("signature") != expected or not (target / "embeddings.npy").exists():
             docs = [Document.model_validate(r) for r in read_jsonl(target / "documents.jsonl")]
-            model = encoder(settings)
-            # Document rows are normalized; the supplied VectorRanker handles query scoring.
-            embeddings = model.encode(
-                [d.text for d in docs],
-                batch_size=settings.retrieval.batch_size,
-                normalize_embeddings=True,
-                show_progress_bar=True,
-            )
+            encoding = settings.model_copy(deep=True)
+            if embedding_device:
+                if embedding_device not in {"cpu", "cuda", "mps"}:
+                    raise ValueError("Expected embedding device cpu, cuda or mps")
+                encoding.retrieval.device = embedding_device
+            model = encoder(encoding)
+            texts = [d.text for d in docs]
+            if settings.retrieval.dense_revision and len(settings.retrieval.dense_revision) == 40:
+                from .vector_cache import encode_chunks
+
+                embeddings = encode_chunks(texts, model, target / "chunks", encoding)
+            else:
+                embeddings = model.encode(
+                    texts,
+                    batch_size=settings.retrieval.batch_size,
+                    normalize_embeddings=True,
+                    show_progress_bar=True,
+                )
             temp = target / "embeddings.tmp.npy"
             # Float32 reduces storage; allow_pickle=False keeps the saved format purely numeric.
             np.save(temp, np.asarray(embeddings, dtype=np.float32), allow_pickle=False)
@@ -249,6 +260,8 @@ def build_index(settings: Settings, dense=False):
                 {
                     "signature": expected,
                     "shape": list(embeddings.shape),
+                    "document_device": encoding.retrieval.device,
+                    "document_precision": str(next(model.parameters()).dtype),
                     "resolved_revision": commit,
                     "sha256": digest(target / "embeddings.npy"),
                 },

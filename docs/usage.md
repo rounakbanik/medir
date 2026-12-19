@@ -2,7 +2,7 @@
 
 You can search from the terminal, [Python](#python-and-http-api), or the
 [browser API page](#try-searches-in-the-browser).
-Complete [Setup](../README.md#setup) first; a fresh clone does not include the collected data or indexes.
+Complete the [pilot setup](pilot.md#setup) first. A fresh clone does not include the collected data or indexes.
 
 ## Search from the terminal
 

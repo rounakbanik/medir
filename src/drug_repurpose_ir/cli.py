@@ -69,13 +69,17 @@ def prepare(config: Path = Path("configs/default.yaml")):
 
 
 @app.command()
-def index(config: Path = Path("configs/default.yaml"), dense: bool = False):
+def index(
+    config: Path = Path("configs/default.yaml"),
+    dense: bool = False,
+    embedding_device: str | None = None,
+):
     """Build or reuse a lexical snapshot and optional dense document embeddings.
 
     --dense enables model loading and document encoding. Without it this command
     remains usable with the base installation. Prepared data must already exist.
     """
-    typer.echo(json.dumps(build_index(settings_from(config), dense), indent=2))
+    typer.echo(json.dumps(build_index(settings_from(config), dense, embedding_device), indent=2))
 
 
 @app.command()
@@ -104,6 +108,7 @@ def search(
     method: str = "bm25",
     k: int = 10,
     feasibility: bool = False,
+    aggregation: str | None = None,
     output: Path | None = None,
 ):
     """Search the current index and print or save a structured JSON response.
@@ -112,7 +117,9 @@ def search(
     accepts free text. --k counts final entities, while paper depth is configured
     separately. --output writes the same JSON otherwise printed to the terminal.
     """
-    response = SearchEngine(settings_from(config)).search(query, direction, method, k, feasibility)
+    response = SearchEngine(settings_from(config)).search(
+        query, direction, method, k, feasibility, aggregation
+    )
     value = response.model_dump_json(indent=2)
     if output:
         from .io import atomic_text

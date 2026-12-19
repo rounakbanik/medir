@@ -29,6 +29,7 @@ drugir = "drug_repurpose_ir.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
+"drug_repurpose_ir" = ["web/*"]
 "drug_repurpose_ir.ir" = ["provenance.json"]
 
 [tool.pytest.ini_options]

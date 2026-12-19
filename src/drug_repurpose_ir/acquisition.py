@@ -148,6 +148,8 @@ def fetch(settings: Settings, source: str = "all", refresh=False):
     all configured jobs finish, preventing old managed batches from being mixed
     into a successful new selection. HTTP connections close even after failure.
     """
+    if settings.paths.team and source != "openfda":
+        raise ValueError("Team exports are local inputs. Only --source openfda can be fetched.")
     download = Downloader(settings.paths.raw, refresh)
     completed = []
     try:

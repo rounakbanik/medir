@@ -1,0 +1,388 @@
+"""Offline team adapter, policy isolation, ranking and local frontend regressions."""
+
+import json
+from collections import Counter
+from datetime import date
+
+import numpy as np
+import pytest
+
+from drug_repurpose_ir.acquisition import fetch
+from drug_repurpose_ir.config import Paths, Settings
+from drug_repurpose_ir.engine import SearchEngine, query_text
+from drug_repurpose_ir.entities import Registry
+from drug_repurpose_ir.evaluation import paired_metrics
+from drug_repurpose_ir.ingestion import ingest
+from drug_repurpose_ir.io import digest, read_jsonl, write_json, write_jsonl
+from drug_repurpose_ir.models import Entity
+from drug_repurpose_ir.team import catalogue, link_collection, pair_tables, write_table
+from drug_repurpose_ir.vector_cache import encode_chunks
+
+
+def paper(pmid, disease="brain", **changes):
+    row = dict(
+        pmid=str(pmid),
+        title="First paper",
+        abstract="<b>Alpha</b> " + "long text " * 18,
+        year=2008,
+        query_year=2008,
+        query_disease_id=disease,
+        mesh=[dict(name="Other", ui="D2")],
+        chemicals=["Beta"],
+        language="eng",
+        pub_types=["Journal Article"],
+    )
+    return {**row, **changes}
+
+
+@pytest.fixture
+def team(tmp_path):
+    settings = Settings(
+        paths=Paths(
+            team=tmp_path / "team",
+            raw=tmp_path / "raw",
+            processed=tmp_path / "proc",
+            index=tmp_path / "idx",
+            runs=tmp_path / "runs",
+        ),
+        diseases=[
+            Entity(
+                id="disease:" + tag, kind="disease", name=name, identifiers={"mesh": [ui]}, cns=True
+            )
+            for tag, name, ui in [("brain", "Brain", "D1"), ("other", "Other", "D2")]
+        ],
+    )
+    root = settings.paths.team
+    pub = root / "RAW" / "PUBMED"
+    write_jsonl(
+        pub / "brain.jsonl",
+        [
+            paper(1),
+            paper(2, language="deu"),
+            paper(3, abstract=""),
+            paper(4, pub_types=["Retracted Publication"]),
+            paper(5, year=2027),
+            paper(6),
+            paper(7, abstract="new text " * 25),
+        ],
+    )
+    write_jsonl(pub / "other.jsonl", [paper(1, "other", query_year=2009)])
+    write_json(
+        settings.paths.raw / "openfda" / "sample.json",
+        [
+            dict(
+                application_number="NDA001",
+                submissions=[
+                    dict(
+                        submission_status="AP",
+                        submission_type="ORIG",
+                        submission_status_date="20050101",
+                    )
+                ],
+                products=[
+                    dict(active_ingredients=[dict(name="ALPHA")]),
+                    dict(active_ingredients=[dict(name="BETA SALT")]),
+                    dict(active_ingredients=[dict(name="BETA"), dict(name="GAMMA")]),
+                ],
+            )
+        ],
+    )
+    proc = root / "Processed"
+    drugs = [
+        dict(drug_id=k, drug_name=v) for k, v in [("DB1", "Alpha"), ("DB2", "Beta"), ("DB3", "NA")]
+    ]
+    write_table(proc / "drugs.csv", drugs)
+    write_table(
+        proc / "drug_bbb.csv",
+        [
+            dict(**d, bbb_label=label, matched_via="name", b3db_matches=1)
+            for d, label in zip(drugs, ["BBB+", "conflict", "unknown"], strict=True)
+        ],
+    )
+    raw = [
+        dict(drug_id=k, drug_name=v, ind_name=ind, ind_id=ind[:1], status=status)
+        for k, v, ind, status in [
+            ("DB1", "Alpha", "Brain", "approved"),
+            ("DB1", "Different", "Brain", "terminated"),
+            ("DB2", "Beta", "Brain", "approved"),
+            ("DB2", "Beta", "Outside", "approved"),
+            ("DB3", "", "Other", "suspended"),
+        ]
+    ]
+    write_table(proc / "repodb_all.csv", raw)
+    write_table(
+        proc / "repodb_pairs_in_scope.csv",
+        [
+            dict(
+                **d,
+                category="neurological",
+                disease_id=tag,
+                repodb_indications=tag.title(),
+                repodb_status=status,
+                n_other_approved_indications=other,
+                relevance=relevance,
+            )
+            for d, tag, status, other, relevance in [
+                (drugs[0], "brain", "approved", 0, "unjudged"),
+                (drugs[1], "brain", "approved", 1, "relevant"),
+                (drugs[2], "other", "suspended", 0, "non_relevant"),
+            ]
+        ],
+    )
+    return settings
+
+
+def test_team_pipeline_merges_filters_and_preserves_provenance(team):
+    report = ingest(team)
+    out = team.paths.processed
+    counts = report["counts"]
+    assert [
+        counts[k]
+        for k in (
+            "raw_rows",
+            "unique_pmids",
+            "multi_query_pmids",
+            "year_mismatch_rows",
+            "language",
+            "short",
+            "publication_type",
+            "article_year",
+            "duplicate_abstract",
+            "kept",
+        )
+    ] == [8, 7, 1, 2, 1, 1, 1, 1, 1, 2]
+    docs = list(read_jsonl(out / "documents.jsonl"))
+    assert docs[0]["entity_ids"] == ["disease:brain", "disease:other", "drug:db1"]
+    assert docs[1]["entity_ids"] == ["disease:brain", "disease:other"]
+    assert docs[0]["mesh_ids"] == {"Other": "D2"}
+    assert docs[0]["publication_date"] == "2008-12-31"
+    assert docs[0]["date_precision"] == "year"
+    assert docs[0]["abstract"].startswith("Alpha long text")
+    records = list(read_jsonl(out / "collection.jsonl"))
+    assert records[0]["query_keys"] == [["brain", 2008], ["other", 2009]]
+    assert records[5]["duplicate_of"] == "1"
+    hashes = {p.name: digest(p) for p in out.iterdir()}
+    assert ingest(team) == report
+    assert hashes == {p.name: digest(p) for p in out.iterdir()}
+    with pytest.raises(ValueError, match="local inputs"):
+        fetch(team)
+
+
+def test_judgments_and_search_are_isolated(team):
+    report = ingest(team)
+    out = team.paths.processed
+    main = list(read_jsonl(out / "judgments.jsonl"))
+    assert [j["relevance"] for j in main] == [1, 1, 0]
+    assert report["counts"]["mixed_pairs"] == 1
+    assert [j["drug_id"] for j in read_jsonl(out / "judgments-update.jsonl")] == [
+        "drug:db2",
+        "drug:db3",
+    ]
+    assert len(list(read_jsonl(out / "judgments-exclude_mixed.jsonl"))) == 2
+    assert report["approved_drugs"] == 1 and report["counts"]["identity_flags"] == 2
+    before = [digest(out / p) for p in ("documents.jsonl", "entities.jsonl")]
+    write_table(
+        team.paths.team / "Reviewed" / "pairs.csv",
+        [
+            dict(
+                drug_id="DB2",
+                disease_id="brain",
+                decision="unjudged",
+                reviewer="tester",
+                reason="ambiguous",
+            )
+        ],
+    )
+    assert ingest(team)["judgments"] == 2
+    assert before == [digest(out / p) for p in ("documents.jsonl", "entities.jsonl")]
+    reg = Registry(Entity.model_validate(r) for r in read_jsonl(out / "entities.jsonl"))
+    assert reg.resolve("NA") is None
+    assert reg.resolve("Different") is None
+    assert reg.resolve("DB1").approved_since == date(2005, 1, 1)
+    assert query_text(reg.resolve("DB1")) == "Alpha"
+    assert reg.resolve("Beta").approved is None and reg.resolve("Beta").bbb == "conflicting"
+
+
+def test_auditable_exact_ingredient_override(team):
+    path = team.paths.team / "Reviewed" / "ingredients.csv"
+    row = dict(drug_id="DB2", ingredient="BETA SALT", reviewer="tester", reason="fixture")
+    write_table(path, [row])
+    assert ingest(team)["approved_drugs"] == 2
+    for invalid in [
+        dict(row, reviewer=""),
+        dict(row, ingredient="Missing"),
+        dict(row, drug_id="DB7"),
+    ]:
+        write_table(path, [invalid])
+        with pytest.raises(ValueError):
+            ingest(team)
+    write_table(path, [row, row])
+    with pytest.raises(ValueError, match="duplicate"):
+        ingest(team)
+
+
+def test_collection_rejects_conflict_or_missing_scope(team):
+    pub = team.paths.team / "RAW" / "PUBMED"
+    with pytest.raises(ValueError, match="per configured disease"):
+        link_collection([pub / "brain.jsonl"], team, Registry(), Counter())
+    write_jsonl(pub / "other.jsonl", [paper(1, "other", title="conflict")])
+    with pytest.raises(ValueError, match="Inconsistent"):
+        ingest(team)
+    write_jsonl(pub / "other.jsonl", [paper(1, "other")])
+    team.acquisition.pubmed_per_disease = 1
+    with pytest.raises(ValueError, match="cap"):
+        ingest(team)
+
+
+def test_bad_keys_and_wrong_labels_rejected(team):
+    proc = team.paths.team / "Processed"
+    from drug_repurpose_ir.ingestion import table_rows
+
+    rows = list(table_rows(proc / "repodb_pairs_in_scope.csv"))
+    raw = list(table_rows(proc / "repodb_all.csv"))
+    with pytest.raises(ValueError, match="duplicate"):
+        pair_tables(rows + rows, raw, {}, set(), {})
+    with pytest.raises(ValueError, match="Unresolved"):
+        pair_tables(rows, raw, {}, set(), {})
+    with pytest.raises(ValueError, match="disagrees"):
+        pair_tables([dict(rows[0], relevance="relevant")], raw, {"DB1": {}}, {"disease:brain"}, {})
+    with pytest.raises(ValueError, match="Unmatched"):
+        catalogue(list(table_rows(proc / "drugs.csv")), [], [], raw, {}, Counter())
+
+
+def test_chunk_cache_reorders_rows_and_invalidates_text(team, tmp_path):
+    class FakeModel:
+        device = "cpu"
+        calls = 0
+
+        def encode(self, texts, **kwargs):
+            self.calls += 1
+            return np.array([[1, 0] if t.startswith("A") else [0, 1] for t in texts])
+
+    model = FakeModel()
+
+    def run(texts):
+        return encode_chunks(texts, model, tmp_path / "chunks", team, chunk_size=2)
+
+    assert run(["A", "Bbb", "Aa"]).tolist() == [[1, 0], [0, 1], [1, 0]]
+    assert run(["Bbb", "Aa", "A"]).tolist() == [[0, 1], [1, 0], [1, 0]]
+    assert model.calls == 2
+    run(["Bbb", "Ao", "A"])
+    assert model.calls == 3
+    team.retrieval.dense_revision = "a" * 40
+    run(["Bbb", "Ao", "A"])
+    assert model.calls == 5
+
+
+def test_paired_comparisons_respect_directions(team):
+    rows = [
+        dict(method=m, direction=d, query_id=q, **{"recall@1": v})
+        for m, d, q, v in [
+            ("a", "forward", "x", 1),
+            ("b", "forward", "x", 0),
+            ("b", "reverse", "y", 1),
+            ("a", "reverse", "y", 0),
+        ]
+    ]
+    deltas = paired_metrics(rows, "a", "b", team)
+    assert deltas["forward"]["recall@1"]["mean"] == 1
+    assert deltas["reverse"]["recall@1"]["mean"] == -1
+    with pytest.raises(ValueError, match="Paired"):
+        paired_metrics(rows[:-1], "a", "b", team)
+
+
+def test_bbb_reverse_non_cns_and_trace(corpus):
+    engine = SearchEngine(corpus)
+    r = engine.search("Alpha", "drug-to-disease", feasibility=True)
+    adj = {x.entity.id: x.feasibility_adjustment for x in r.results}
+    assert adj["disease:brain"] == 0.15
+    assert engine.search("Alpha", "drug-to-disease").results[0].feasibility_adjustment == 0
+    assert all(
+        x.feasibility_adjustment == 0
+        for x in engine.search("Viral infection", feasibility=True).results
+    )
+    # Exercise a non-CNS pair even if this fixture has no mention in the infection papers.
+    engine.registry.entities["disease:brain"].cns = False
+    assert all(
+        x.feasibility_adjustment == 0
+        for x in engine.search("Alpha", "drug-to-disease", feasibility=True).results
+    )
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from drug_repurpose_ir.api import create_app
+
+    client = TestClient(create_app(corpus))
+    assert client.get("/").status_code == 200
+    assert client.get("/assets/app.js").status_code == 200
+    assert client.get("/health").json()["dense"] is False
+    assert client.get("/entities?kind=drug&q=drug:alpha").json()[0]["name"] == "Alpha"
+    for candidate, reason in [
+        ("Alpha", "returned"),
+        ("Absent", "coverage"),
+        ("Unapproved", "approval"),
+    ]:
+        res = client.post("/trace", json={"query": "Brain disease", "candidate": candidate})
+        assert res.status_code == 200 and res.json()["reason"] == reason
+    assert (
+        client.post("/trace", json={"query": "Brain disease", "candidate": "Missing"}).status_code
+        == 422
+    )
+    assert client.get("/study").status_code == 404
+    write_json(corpus.paths.runs / "study.json", {"index_hash": "wrong"})
+    assert client.get("/study").status_code == 409
+    assert "judgments" not in json.dumps(
+        client.post("/search", json={"query": "Brain disease"}).json()
+    )
+
+
+def test_query_aggregation_is_request_scoped(corpus):
+    engine = SearchEngine(corpus)
+    first = engine.search("Brain disease")
+    combined = engine.search("Brain disease", aggregation="sum")
+    assert first.aggregation == "max"
+    assert combined.aggregation == "sum"
+    for r in combined.results:
+        if len(r.evidence) == r.evidence_count:
+            assert r.raw_score == pytest.approx(sum(e.score for e in r.evidence))
+            assert r.evidence[0].paper_rank is not None
+    assert engine.search("Brain disease") == first
+    with pytest.raises(ValueError):
+        engine.search("Brain disease", aggregation="typo")
+
+
+def test_one_bbb_value_and_no_ambiguous_normalized_names(team):
+    from drug_repurpose_ir.ingestion import table_rows
+
+    folder = team.paths.team / "Processed"
+    bbb = list(table_rows(folder / "drug_bbb.csv"))
+    write_table(folder / "drug_bbb.csv", bbb + bbb[:1])
+    with pytest.raises(ValueError, match="duplicate"):
+        ingest(team)
+    bbb[1]["drug_name"] = "ALPHA"
+    write_table(folder / "drug_bbb.csv", bbb)
+    drugs = list(table_rows(folder / "drugs.csv"))
+    drugs[1]["drug_name"] = "ALPHA"
+    write_table(folder / "drugs.csv", drugs)
+    with pytest.raises(ValueError, match="Ambiguous"):
+        ingest(team)
+
+
+def test_temporal_mode_rejects_team_outcomes(team):
+    from drug_repurpose_ir.evaluation import evaluate
+    from drug_repurpose_ir.indexing import build_index
+
+    team.evaluation.mode = "temporal-repurposing"
+    team.evaluation.cutoff_year = 2010
+    ingest(team)
+    build_index(team)
+    with pytest.raises(ValueError, match="No usable judgments"):
+        evaluate(team, ["bm25"])
+
+
+def test_literal_id_snippets_use_resolved_names(corpus):
+    engine = SearchEngine(corpus)
+    answer = engine.search("disease:brain")
+    assert answer.results == engine.search("Brain disease").results
+    assert answer.query_entity.name == "Brain disease"
+    assert answer.results[0].evidence[0].excerpt_match in {"both", "candidate", "query"}

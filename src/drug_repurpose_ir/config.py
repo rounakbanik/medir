@@ -26,6 +26,7 @@ class Paths(Record):
     processed: Path = Path("data/processed")
     index: Path = Path("artifacts/index")
     runs: Path = Path("runs")
+    team: Path | None = None
 
 
 class Acquisition(Record):
@@ -152,6 +153,8 @@ def load_config(path: Path | str = "configs/default.yaml") -> Settings:
     # Resolve every path consistently so commands share the same data locations.
     for key in type(settings.paths).model_fields:
         value = getattr(settings.paths, key)
+        if value is None:
+            continue
         setattr(settings.paths, key, (root / value).resolve())
     # Cross-field checks below complement Pydantic's individual-field validation.
     if not settings.evaluation.ks or any(k < 1 or k > 100 for k in settings.evaluation.ks):

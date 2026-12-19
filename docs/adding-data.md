@@ -4,7 +4,7 @@ Add source files under `data/raw/`, then rebuild. All commands below run from th
 with the virtual environment activated. These paths use `configs/default.yaml`; another config
 may set a different `paths.raw`.
 
-For the sources in [the project proposal](<../Project Proposal.pdf>), start with
+For the sources in the project proposal, start with
 [Importing the proposal datasets](#importing-the-proposal-datasets). PubMed, openFDA, B3DB,
 and repoDB exports have dedicated loaders. The steps below cover manually collected papers,
 reviewed labels, and entity/identifier mappings that supplement those datasets.

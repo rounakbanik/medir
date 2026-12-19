@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DrugRePurposeIR · Paper review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f8;color:#173848;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{margin:auto;padding:22px 26px;max-width:1320px}
+header,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1,h2,p{margin:0 0 10px}
+h1{font-size:27px}h2{font-size:23px;line-height:1.26}
+header p,.minor{color:#4e6674;font-size:14px}
+button,select,textarea,input{font:inherit;color:inherit;border:1px solid #b8cad3;background:white;border-radius:7px;max-width:100%;padding:9px 12px}
+button{font-weight:600;cursor:pointer}
+.primary{color:white;background:#006b5d;border-color:#006b5d}
+button:disabled{cursor:default;opacity:.53}button:hover:enabled{box-shadow:0 0 0 3px #80cfbe}
+.toolbar{padding:13px 0;border-top:1px solid #cfdee1}
+.toolbar div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#done{font-variant-numeric:tabular-nums;font-weight:600;color:#006b5d}
+progress{accent-color:#006b5d;height:9px;width:130px;max-width:100%}
+.grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr);align-items:start;gap:18px}
+article,aside{background:white;border:1px solid #d6e1e6;border-radius:12px;overflow-wrap:anywhere}
+article{padding:26px 30px}aside{padding:23px}
+article p{font:18px/1.65 Georgia,serif}
+a{color:#006b5d;font-weight:600;text-decoration:none}
+a:hover{text-decoration:underline}
+#abstract{margin-top:18px}
+#pair{margin-top:5px}
+label{font-weight:600;display:block;margin:12px 0 5px}
+textarea,input{width:100%}
+#status{font-size:14px;color:#075e53;min-height:20px}
+@media(max-width:830px){main{padding:15px}.grid{grid-template-columns:1fr}article,aside{padding:19px}article p{font-size:17px}}
+</style>
+</head>
+<body><main>
+<header><div><h1>Paper review</h1>
+<p id="meta"></p></div><button class="primary" id="save" disabled>Download notes</button></header>
+<div class="toolbar"><div><button id="prev">← Back</button><select id="item" aria-label="Item"></select><button id="next">Next →</button></div><div><span id="done" role="status"></span><progress id="bar"></progress><button id="skip">Next blank</button></div></div>
+<div class="grid">
+<article><h2 id="title"></h2><a id="pubmed" target="_blank" rel="noopener noreferrer"></a><p id="abstract"></p></article>
+<aside><div class="minor">Pair under review</div><h2 id="pair"></h2>
+<p class="minor">Use the team's agreed definitions. Record what this abstract says about the pair. Leave uncertain items open. These notes stay separate from the benchmark.</p>
+<label for="by">Reviewer</label><input id="by" autocomplete="off">
+<label for="relation">Relation</label><input id="relation" autocomplete="off">
+<label for="context">Study context</label><input id="context" autocomplete="off">
+<label for="notes">Notes</label><textarea id="notes" rows="5"></textarea>
+<p id="status" role="status"></p>
+<p class="minor">Edits stay in this tab. Download before closing. The CSV includes partially reviewed and blank rows so you can continue in a spreadsheet. Keep each reviewer's copy separate.</p>
+</aside>
+</div>
+</main>
+<script id="source" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const {run,papers,sources}=JSON.parse(document.getElementById("source").textContent);
+const $=id=>document.getElementById(id),fields=["relation","context","notes"];
+const started=r=>fields.some(f=>r[f].trim());
+let index=0,dirty=false;
+$("meta").textContent="DrugRePurposeIR · "+run+" · "+papers.length+" shuffled items · method and rank hidden";
+$("bar").max=papers.length;
+papers.forEach((r,i)=>$("item").add(new Option("Item "+r.item,i)));
+function refresh(){
+ const r=papers[index],count=papers.filter(started).length;
+ $("done").textContent=count+" of "+papers.length+" started";
+ $("bar").value=count;
+ $("item").options[index].textContent="Item "+r.item+(started(r)?"  •":"");
+ $("save").disabled=!count;
+ $("skip").disabled=count===papers.length;
+}
+function show(i){
+ index=i;
+ const r=papers[i],s=sources[r.pmid];
+ $("item").value=String(i);
+ $("pair").textContent=r.drug+" · "+r.disease;
+ $("title").textContent=s.title;
+ $("abstract").textContent=s.abstract;
+ $("pubmed").textContent="PMID "+r.pmid+"  ↗";
+ $("pubmed").href="https://pubmed.ncbi.nlm.nih.gov/"+encodeURIComponent(r.pmid)+"/";
+ for(const f of fields)$(f).value=r[f];
+ if(r.reviewer)$("by").value=r.reviewer;
+ $("prev").disabled=i===0;
+ $("next").disabled=i===papers.length-1;
+ $("status").textContent="";
+ refresh();window.scrollTo(0,0);
+}
+function record(){
+ const r=papers[index];
+ for(const f of fields)r[f]=$(f).value;
+ r.reviewer=started(r)?$("by").value.trim():"";
+ $("status").textContent=started(r)&&!r.reviewer?"Add the reviewer name.":"Edits kept in this tab.";
+ dirty=true;refresh();
+}
+for(const f of [...fields,"by"])$(f).oninput=record;
+$("item").onchange=()=>show(+$("item").value);
+$("next").onclick=()=>show(index+1);
+$("prev").onclick=()=>show(index-1);
+$("skip").onclick=()=>{
+ for(let j=1;j<=papers.length;j++){
+  const i=(index+j)%papers.length;
+  if(!started(papers[i])){show(i);return;}
+ }
+};
+$("save").onclick=()=>{
+ const missing=papers.findIndex(r=>started(r)&&!r.reviewer);
+ if(missing>=0){show(missing);$("status").textContent="Add the reviewer name for this item."; $("by").focus();return;}
+ const quote=s=>'"'+String(s).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"';
+ const keys=Object.keys(papers[0]);
+ const csv=[keys.join(","),...papers.map(r=>keys.map(k=>quote(r[k])).join(","))].join("\r\n");
+ const anchor=document.createElement("a");
+ anchor.href=URL.createObjectURL(new Blob([csv+"\r\n"],{type:"text/csv;charset=UTF-8"}));
+ anchor.download="paper-notes-"+run+".csv";anchor.click();
+ setTimeout(()=>URL.revokeObjectURL(anchor.href),2000);
+ dirty=false;$("status").textContent="Download requested. Verify your saved CSV before closing.";
+};
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
+show(0);
+</script></body>
+</html>

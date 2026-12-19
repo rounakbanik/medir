@@ -22,7 +22,6 @@ from .indexing import (
     input_signature,
     neural_environment,
     signature,
-    tokenize,
 )
 from .io import read_jsonl
 from .models import Document, Entity, Evidence, SearchRequest, SearchResponse, SearchResult
@@ -34,6 +33,12 @@ from .reference_adapter import (
     reference_ranker,
     reference_vector_ranker,
 )
+
+
+def query_text(entity):
+    """Use natural names only. A typed DrugBank alias is for resolution."""
+    ids = set(entity.identifiers.get("drugbank", []))
+    return " ".join(dict.fromkeys([entity.name, *(a for a in entity.aliases if a not in ids)]))
 
 
 def rrf(rankings: list[list[int]], constant: int = 60) -> dict[int, float]:
@@ -205,6 +210,8 @@ class SearchEngine:
             scores = np.zeros(len(self.documents), dtype=float)
             for docid, score in ranking:
                 scores[docid] = score
+            if len(self._dense_scores) >= 128:
+                self._dense_scores.pop(next(iter(self._dense_scores)))
             self._dense_scores[text] = scores
         return self._dense_scores[text]
 
@@ -286,7 +293,15 @@ class SearchEngine:
                 self.model_revisions["cross_encoder"] = cached_model_revision(
                     r.cross_encoder_model, r.cross_encoder_revision
                 )
-            values = [self._cross_encoder.score(i, text) for i in candidates]
+            pairs = [(text, self._cross_encoder.raw_text_dict[i]) for i in candidates]
+            # Same pairs and predict method as the reference scorer, grouped for throughput.
+            values = (
+                self._cross_encoder.model.predict(
+                    pairs, batch_size=r.batch_size, show_progress_bar=False
+                )
+                if pairs
+                else []
+            )
             return sorted(
                 zip(candidates, map(float, values), strict=True),
                 key=lambda pair: (-pair[1], pair[0]),
@@ -318,14 +333,14 @@ class SearchEngine:
                 normalize(t) for t in set(self.documents[i].mesh) if not self.registry.resolve(t)
             )
         scores, supports = defaultdict(float), defaultdict(dict)
-        for term, count in bridges.items():
+        for term, count in sorted(bridges.items()):
             if not term:
                 continue
             docs = self._mesh_docs[term]
             idf = np.log(1 + len(self.documents) / max(len(docs), 1))
             weight = count / max(len(query_docs), 1) * idf
             # Exclude direct query papers: this baseline measures indirect shared terms.
-            for i in docs - query_docs:
+            for i in sorted(docs - query_docs):
                 for eid in self.documents[i].entity_ids:
                     candidate = self.registry.entities[eid]
                     if candidate.kind in target_kinds and self.candidate_allowed(candidate):
@@ -334,7 +349,13 @@ class SearchEngine:
         return scores, supports
 
     def search(
-        self, query: str, direction="disease-to-drug", method="bm25", k=10, feasibility=False
+        self,
+        query: str,
+        direction="disease-to-drug",
+        method="bm25",
+        k=10,
+        feasibility=False,
+        aggregation=None,
     ):
         """Resolve a query and return ranked drugs/diseases with supporting papers.
 
@@ -343,6 +364,7 @@ class SearchEngine:
             direction: disease-to-drug, drug-to-disease, or mechanism.
             method: random, bm25, dense, hybrid, cross-encoder, or abc.
             k: Maximum final entities to return, between 1 and 100.
+            aggregation: Override direct-paper aggregation for this request only.
             feasibility: Apply the configured BBB adjustment to CNS pairs when true.
 
         Returns:
@@ -359,8 +381,14 @@ class SearchEngine:
             pydantic.ValidationError: Request values such as k/method are invalid.
         """
         request = SearchRequest(
-            query=query, direction=direction, method=method, k=k, feasibility=feasibility
+            query=query,
+            direction=direction,
+            method=method,
+            k=k,
+            feasibility=feasibility,
+            aggregation=aggregation,
         )
+        aggregation = request.aggregation or self.settings.retrieval.aggregation
         query = request.query.strip()
         # Step 1: resolve typed entity queries; mechanism direction leaves free text available.
         kind = {"disease-to-drug": "disease", "drug-to-disease": "drug"}.get(direction)
@@ -373,6 +401,7 @@ class SearchEngine:
             else ({"disease"} if direction == "drug-to-disease" else {"drug", "disease"})
         )
         warnings = []
+        paper_ranks = {}
         # Step 2: baselines and direct retrieval have different ways to propose candidates.
         if method == "random":
             seed = int(
@@ -387,8 +416,9 @@ class SearchEngine:
             scores, supports = self._abc(entity, targets)
         else:
             # Expand a known entity query with its aliases before retrieving papers.
-            text = " ".join(dict.fromkeys([entity.name, *entity.aliases])) if entity else query
+            text = query_text(entity) if entity else query
             ranked = self.retrieve(text, method)
+            paper_ranks = {i: rank for rank, (i, _) in enumerate(ranked, 1)}
             # Store one score per candidate/paper so repeated mentions do not double-count a paper.
             supports = defaultdict(dict)
             for i, score in ranked:
@@ -403,7 +433,7 @@ class SearchEngine:
             r = self.settings.retrieval
             # Step 3: collapse paper scores into one score per candidate entity.
             scores = {
-                eid: aggregate(list(docs.values()), r.aggregation, r.aggregation_top_n)
+                eid: aggregate(list(docs.values()), aggregation, r.aggregation_top_n)
                 for eid, docs in supports.items()
             }
         if entity:
@@ -432,25 +462,27 @@ class SearchEngine:
                     adjustment = {"positive": 1, "negative": -1}.get(
                         drug.bbb, 0
                     ) * self.settings.retrieval.bbb_weight
-            # Step 6: retain the strongest supporting papers for inspection, not generated
-            # citations.
-            doc_scores = sorted(supports.get(eid, {}).items(), key=lambda item: (-item[1], item[0]))
-            evidence = [
-                self._evidence(i, score, query)
-                for i, score in doc_scores[: self.settings.retrieval.evidence_per_entity]
-            ]
             results.append(
                 SearchResult(
                     entity=candidate,
+                    raw_score=raw_score,
                     score=base + adjustment,
                     retrieval_score=base,
                     feasibility_adjustment=adjustment,
-                    evidence_count=len(doc_scores),
-                    evidence=evidence,
+                    evidence_count=len(supports.get(eid, {})),
+                    evidence=[],
                 )
             )
         # Final entity ties break by canonical ID to keep repeated searches deterministic.
         results.sort(key=lambda result: (-result.score, result.entity.id))
+        for result in results[:k]:
+            papers = sorted(
+                supports.get(result.entity.id, {}).items(), key=lambda item: (-item[1], item[0])
+            )
+            result.evidence = [
+                self._evidence(i, score, entity, query, result.entity, paper_ranks.get(i))
+                for i, score in papers[: self.settings.retrieval.evidence_per_entity]
+            ]
         if feasibility:
             warnings.append("BBB labels are retrospective; unknown/conflicting labels are neutral.")
         if entity and not self._entity_docs[entity.id]:
@@ -462,29 +494,54 @@ class SearchEngine:
             direction=direction,
             method=method,
             resolved_entity=entity.id if entity else None,
+            query_entity=entity,
+            aggregation=None if method in {"abc", "random"} else aggregation,
+            candidate_count=len(results),
+            max_raw_score=high,
+            min_raw_score=low,
             results=results[:k],
             warnings=warnings,
         )
 
-    def _evidence(self, i, score, query):
-        """Build a paper reference and choose a short query-overlap abstract sentence.
-
-        Sentence selection uses token overlap with the original query, not a model
-        extracting the candidate's therapeutic relationship. At most 700 characters
-        are retained. The sentence may therefore be generic background and must be
-        interpreted with the linked paper, not treated as a generated explanation.
-        """
+    def _evidence(self, i, score, entity, query, candidate, paper_rank):
+        """Prefer paired mentions. State which names the displayed excerpt actually contains."""
         doc = self.documents[i]
-        # This simple sentence splitter/snippet chooser is independent of candidate relation
-        # scoring.
+
+        def names(item):
+            if not item:
+                return [normalize(query)]
+            return [
+                normalize(v)
+                for v in [item.name, *item.aliases]
+                if v not in item.identifiers.get("drugbank", []) and normalize(v)
+            ]
+
+        q, c = names(entity), names(candidate)
+        terms = set((q[0] + " " + c[0]).split())
+
+        def matches(sentence):
+            text = " " + normalize(sentence) + " "
+            left = any(f" {name} " in text for name in q)
+            right = any(f" {name} " in text for name in c)
+            drug = left if entity and entity.kind == "drug" else right
+            return left and right, drug, right, left, len(terms.intersection(text.split()))
+
         sentences = re.split(r"(?<=[.!?])\s+", doc.abstract)
-        terms = set(tokenize(query))
-        snippet = max(sentences, key=lambda s: len(set(tokenize(s)) & terms), default=doc.abstract)
+        snippet = max(sentences, key=matches, default=doc.abstract)[:700]
+        both, _, right, left, _ = matches(snippet)
         return Evidence(
             document_id=doc.id,
             title=doc.title,
             publication_date=doc.publication_date,
             url=doc.url,
             score=float(score),
-            snippet=snippet[:700],
+            snippet=snippet,
+            paper_rank=paper_rank,
+            excerpt_match="both"
+            if both
+            else "query"
+            if left
+            else "candidate"
+            if right
+            else "neither",
         )

@@ -1,82 +1,172 @@
-"""Small optional HTTP adapter around the same engine used by the CLI.
+"""Local search, pair inspection and the bundled browser client."""
 
-The API adds request validation and HTTP errors, not a separate retrieval
-implementation. One engine is created at startup and reused for requests.
-This local development backend is ready for a future frontend integration.
-"""
-
+import json
+from pathlib import Path
 from threading import Lock
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import Field
 
 from . import __version__
-from .engine import SearchEngine
+from .engine import SearchEngine, query_text
+from .entities import normalize
+from .indexing import dense_signature, signature
+from .io import digest
 from .models import SearchRequest, SearchResponse
+
+WEB = Path(__file__).parent / "web"
+
+
+class TraceRequest(SearchRequest):
+    candidate: str = Field(min_length=1, max_length=200)
+    direction: Literal["disease-to-drug", "drug-to-disease"] = "disease-to-drug"
+    method: Literal["bm25", "dense", "hybrid"] = "bm25"
+
+
+def inspect_pair(engine, request):
+    """Locate the first exclusion of a pair without reading any evaluation labels."""
+    forward = request.direction == "disease-to-drug"
+    query = engine.registry.resolve(request.query, "disease" if forward else "drug")
+    candidate = engine.registry.resolve(request.candidate, "drug" if forward else "disease")
+    if not query or not candidate:
+        raise ValueError("Select a known drug and disease.")
+    left = engine._entity_docs[query.id]
+    right = engine._entity_docs[candidate.id]
+    shared = left & right
+    ranked = engine.retrieve(query_text(query), request.method)
+    matches = [(i, score, n) for n, (i, score) in enumerate(ranked, 1) if i in shared]
+    result = engine.search(
+        request.query,
+        request.direction,
+        request.method,
+        100,
+        request.feasibility,
+        request.aggregation,
+    )
+    position = next(
+        (n for n, r in enumerate(result.results, 1) if r.entity.id == candidate.id), None
+    )
+    allowed = engine.candidate_allowed(candidate)
+    if not allowed:
+        reason = "approval"
+    elif not shared:
+        reason = "coverage"
+    elif not matches:
+        reason = "pool"
+    elif position is None or position > request.k:
+        reason = "cutoff"
+    else:
+        reason = "returned"
+    example = engine.documents[matches[0][0] if matches else min(shared)] if shared else None
+    return {
+        "candidate": candidate,
+        "query": query,
+        "eligible": allowed,
+        "query_papers": len(left),
+        "candidate_papers": len(right),
+        "shared": len(shared),
+        "retrieved": len(ranked),
+        "shared_retrieved": len(matches),
+        "position": position,
+        "reason": reason,
+        "example": dict(id=example.id, title=example.title, url=example.url) if example else None,
+    }
 
 
 def create_app(settings):
-    """Construct a FastAPI application bound to one validated index/settings snapshot.
-
-    Args:
-        settings: Configuration used to initialize the shared SearchEngine.
-
-    Returns:
-        FastAPI app exposing /health, /entities, /search, and generated /docs.
-
-    Engine initialization fails early for a missing/stale index. A lock serializes
-    searches because lazy neural initialization and per-engine caches are mutable.
-    """
-    # Fail startup immediately if the required prepared index is missing or stale.
+    """Share the CLI engine across requests. Serialize access to its mutable model caches."""
     engine = SearchEngine(settings)
-    # Neural backends initialize lazily; serialize access for a local single-process v1.
     lock = Lock()
     app = FastAPI(
         title="DrugRePurposeIR",
         version=__version__,
         description="Research literature retrieval and candidate evidence.",
     )
+    app.mount("/assets", StaticFiles(directory=WEB), name="assets")
+    index_hash = engine.manifest["index_hash"]
+    catalogue = sorted(engine.registry.entities.values(), key=lambda e: e.name.casefold())
+    diseases = [e for e in catalogue if e.kind == "disease"]
+
+    @app.get("/", include_in_schema=False)
+    def home():
+        return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
     @app.get("/health")
     def health():
-        """Report the loaded document count and snapshot hash without running retrieval."""
+        target = settings.paths.index
+        metadata = target / "dense.json"
+        dense = (
+            metadata.is_file()
+            and (target / "embeddings.npy").is_file()
+            and json.loads(metadata.read_text())["signature"]
+            == dense_signature(settings, index_hash)
+        )
         return {
             "status": "ok",
             "documents": len(engine.documents),
-            "index_hash": engine.manifest["index_hash"],
+            "index_hash": index_hash,
+            "dense": dense,
+            "diseases": len(diseases),
+            "all_cns": all(d.cns for d in diseases),
+            "drugs": len(catalogue) - len(diseases),
+            "eligible": len(engine.candidate_ids("drug")),
+            "depth": settings.retrieval.candidate_documents,
+            "aggregation": settings.retrieval.aggregation,
+            "weight": settings.retrieval.bbb_weight,
+            "team": bool(settings.paths.team),
+            "rrf": settings.retrieval.rrf_k,
+            "demo": settings.paths.raw.name == "demo",
         }
+
+    def guarded(operation):
+        try:
+            with lock:
+                return operation()
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        except (RuntimeError, OSError) as error:
+            raise HTTPException(
+                status_code=503, detail="Model unavailable. Check the local cache."
+            ) from error
 
     @app.post("/search", response_model=SearchResponse)
     def search(request: SearchRequest):
-        """Validate a search request, call the shared engine, and translate expected errors.
+        return guarded(lambda: engine.search(**request.model_dump()))
 
-        Schema errors are handled by FastAPI/Pydantic. Engine ValueError becomes
-        HTTP 422, and RuntimeError becomes HTTP 503. The lock protects lazy model
-        initialization and caches across simultaneous local requests.
-        """
-        try:
-            # Keep mutable caches and first model initialization safe across request threads.
-            with lock:
-                # Pydantic field names match engine keyword arguments, keeping one request contract.
-                return engine.search(**request.model_dump())
-        except ValueError as error:
-            raise HTTPException(status_code=422, detail=str(error)) from error
-        except RuntimeError as error:
-            raise HTTPException(status_code=503, detail=str(error)) from error
+    @app.post("/trace")
+    def trace(request: TraceRequest):
+        return guarded(lambda: inspect_pair(engine, request))
 
     @app.get("/entities")
     def entities(kind: str = "disease", q: str = "", limit: int = 20):
-        """Return a bounded catalogue-name search for query discovery/autocomplete.
-
-        kind restricts drug versus disease. q performs a case-insensitive substring
-        search of preferred names only, not every alias. limit is restricted to
-        1..100. Results are catalogue records, not ranked therapeutic suggestions.
-        """
         if kind not in {"drug", "disease"} or not 1 <= limit <= 100:
             raise HTTPException(status_code=422, detail="Invalid kind or limit (1-100)")
-        return [
-            e.model_dump(mode="json")
-            for e in engine.registry.entities.values()
-            if e.kind == kind and q.lower() in e.name.lower()
-        ][:limit]
+        needle = normalize(q)
+        found = []
+        for e in catalogue:
+            if e.kind != kind:
+                continue
+            names = [normalize(n) for n in [e.name, e.id, *e.aliases]]
+            if any(needle in n for n in names):
+                priority = 0 if needle in names else 1 if names[0].startswith(needle) else 2
+                found.append((priority, e))
+        return [e for _, e in sorted(found, key=lambda item: item[0])[:limit]]
+
+    @app.get("/study")
+    def study():
+        path = settings.paths.runs / "study.json"
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="No published local benchmark")
+        data = json.loads(path.read_text())
+        if (
+            data["index_hash"] != index_hash
+            or data["settings_sha256"] != signature(settings.model_dump(exclude={"paths"}))
+            or data["judgments_sha256"] != digest(settings.paths.processed / "judgments.jsonl")
+        ):
+            raise HTTPException(status_code=409, detail="Benchmark does not match this snapshot")
+        return data
 
     return app

@@ -131,6 +131,8 @@ class Evidence(Record):
     url: str | None
     score: float
     snippet: str
+    excerpt_match: Literal["both", "query", "candidate", "neither"] = "neither"
+    paper_rank: int | None = None
 
 
 class SearchResult(Record):
@@ -145,6 +147,7 @@ class SearchResult(Record):
 
     entity: Entity
     score: float
+    raw_score: float = 0
     # Store the unadjusted entity score so the BBB effect can be inspected.
     retrieval_score: float
     feasibility_adjustment: float = 0
@@ -164,6 +167,11 @@ class SearchResponse(Record):
     direction: Literal["disease-to-drug", "drug-to-disease", "mechanism"]
     method: str
     resolved_entity: str | None
+    query_entity: Entity | None = None
+    candidate_count: int = 0
+    aggregation: str | None = None
+    max_raw_score: float = 0
+    min_raw_score: float = 0
     results: list[SearchResult]
     warnings: list[str] = Field(default_factory=list)
 
@@ -194,6 +202,7 @@ class SearchRequest(Record):
     # The paper pool is configured elsewhere; k limits the final entity list.
     k: int = Field(default=10, ge=1, le=100)
     feasibility: bool = False
+    aggregation: Literal["max", "sum", "top-mean"] | None = None
 
     @model_validator(mode="after")
     def nonblank(self):
