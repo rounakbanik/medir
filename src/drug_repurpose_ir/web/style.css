@@ -178,3 +178,8 @@ dialog .tag{margin-top:15px}
 
 #exploratory .segline{grid-template-columns:1fr 100px 65px}
 @media(max-width:500px){#exploratory .segline{grid-template-columns:1fr 90px 48px}}
+
+.paperHint{margin-top:16px;padding:14px 16px;background:#f4f8fa;border-radius:10px;font-size:14px;color:#395665}
+nav a{font-size:14px;white-space:nowrap}
+@media(max-width:420px){nav a{font-size:12px}nav{gap:13px}}
+@media(max-width:880px) and (min-width:651px){.mast{gap:15px}.brand{font-size:17px}.brand img{width:28px}nav{gap:14px}.mast .link,nav a,nav button{font-size:13px}}

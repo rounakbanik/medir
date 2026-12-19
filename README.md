@@ -2,6 +2,10 @@
 
 Search PubMed in both directions. Choose a disease to find drugs or a drug to find diseases. Each result shows linked papers and the effect of an optional blood–brain barrier (BBB) score adjustment. A link can be incidental. Use the abstracts to check what the paper studied.
 
+**[Open the hosted explorer](https://rounakbanik.github.io/medir/)** · [Replay all eight methods](https://rounakbanik.github.io/medir/results/Explore.html) · [Download the verified neuro-v1 code and results](https://rounakbanik.github.io/medir/results/DrugRePurposeIR-code.zip)
+
+The hosted app runs in your browser. It uses the recorded paper matches for 12 diseases and 1,571 drugs. Try [Migraine with BM25](https://rounakbanik.github.io/medir/?method=bm25&k=5&select=Sumatriptan) and switch on **Compare BBB adjustment**. Open the PMID link to read the original paper. The local app can also show excerpts. [How the site updates on main](site/README.md).
+
 ## Run the interactive demo
 
 Use Python 3.12 from this directory. The first install needs internet access.

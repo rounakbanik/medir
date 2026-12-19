@@ -1,5 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
+const edition = document.body.dataset.snapshot;
+let readSnapshot;
 const controls = {direction:"disease-to-drug", method:"bm25"};
 let health, study, view, selected, sequence=0, pending, choices=[], active=-1, suggestId=0;
 const cache = new Map();
@@ -24,6 +26,14 @@ const setStatus = (msg="", error=false) => {
   $("status").classList.toggle("alert",error);
 };
 async function api(path, body, signal) {
+  if (edition) {
+    if (!readSnapshot) {
+      const module = await import("./snapshot.mjs?v=" + edition);
+      readSnapshot = await module.openSnapshot(edition);
+    }
+    signal?.throwIfAborted();
+    return readSnapshot(path, body);
+  }
   const response = await fetch(path, body ? {method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify(body),signal} : {signal});
   const data = await response.json();
@@ -129,7 +139,7 @@ async function search() {
     cache.set(key,data);
     return data;
   };
-  setStatus(method==="bm25"?"Searching indexed papers…":"Searching with PubMedBERT. The first query can take a moment…");
+  setStatus(edition?"Ranking the saved paper matches…":method==="bm25"?"Searching indexed papers…":"Searching with PubMedBERT. The first query can take a moment…");
   $("results").setAttribute("aria-busy","true");
   try {
     const base=await fetchRank(false);
@@ -143,7 +153,7 @@ async function search() {
     render();
   } catch(e) {
     if(serial!==sequence)return;
-    const message=e instanceof TypeError?"Cannot reach the local server.":e.message.replace(/[.]?$/,".");
+    const message=!edition && e instanceof TypeError?"Cannot reach the local server.":e.message.replace(/[.]?$/,".");
     setStatus(message+(view?" Showing the previous successful search below.":""), true);
   } finally {
     if(serial===sequence)$("results").setAttribute("aria-busy","false");
@@ -219,6 +229,12 @@ function render() {
     if(!p)return;
     $("evidence").querySelectorAll(".segment button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));
     const pmid=p.document_id.replace("pubmed:","PMID ");
+    if (edition) {
+      $("excerpt").innerHTML=`${paperLink(p,p.title)}
+        <div class="small">${[p.publication_date,"Paper rank "+p.paper_rank,methodName(method)+" "+p.score.toFixed(5)].filter(Boolean).map(esc).join(" · ")}</div>
+        <p class="paperHint">The index linked <strong>${esc(q.name)}</strong> and <strong>${esc(item.entity.name)}</strong> to this paper. Open PubMed to check whether the authors studied the pair together or only mentioned them separately.</p>`;
+      return;
+    }
     const match={both:"Both names appear in this excerpt.",query:"Only the query name appears here.",
       candidate:"Only the candidate name appears here.",neither:"Neither name appears in this excerpt. Inspect the title and indexing terms."};
     $("excerpt").innerHTML=`${paperLink(p,p.title||pmid)}
@@ -319,8 +335,9 @@ trigger("benchmark",()=>{
 });
 async function init(){
   try {
+    if(edition) $("corpus").textContent="Opening saved search results…";
     health=await api("/health");
-    const label=health.demo?"Synthetic demo":health.team?"Neurology":"Literature";
+    const label=edition?"Saved study · "+health.run:health.demo?"Synthetic demo":health.team?"Neurology":"Literature";
     $("corpus").textContent=`${label} · ${number(health.documents)} papers · ${health.diseases} diseases · ${number(health.drugs)} drugs`;
     $("snapshot").textContent="INDEX "+health.index_hash.slice(0,10);
     $("method").querySelectorAll("[disabled]").forEach(b=>{
@@ -332,13 +349,32 @@ async function init(){
     const items=await api("/entities?kind=disease&limit=100");
     diseases=items;
     const first=items.find(e=>e.id==="disease:migraine")||items[0];
-    changeDirection(controls.direction,first?.name);
-    if(first)search();
+    const link=new URLSearchParams(location.search);
+    if(edition) {
+      if(["bm25","hybrid","dense"].includes(link.get("method")))choose("method",link.get("method"));
+      if(["5","10","20"].includes(link.get("k")))$("depth").value=link.get("k");
+      if(["max","sum","top-mean"].includes(link.get("combine")))$("aggregation").value=link.get("combine");
+      $("compare").checked=link.get("bbb")==="1";
+    }
+    changeDirection(edition && link.has("drug")?"drug-to-disease":"disease-to-drug",
+      (edition && (link.get("drug") || link.get("disease"))) || first?.name);
+    if(first) {
+      const initialSearch=search();
+      if(edition) {
+        await initialSearch;
+        const target=link.get("select");
+        if(target && view) {
+          selected=view.result.results.find(r=>r.entity.name===target)?.entity.id;
+          render();
+        }
+      }
+    }
     study=await api("/study").catch(()=>null);
     $("benchmark").disabled=!study;
+    if(edition && study && link.get("view")==="benchmark")$("benchmark").click();
     if(!study)$("benchmark").title="No evaluation matching this index and label set.";
   } catch {
-    setStatus("The local index is unavailable. Check the server and reload this page.",true);
+    setStatus(edition?"Could not load the saved study. Refresh this page or open the benchmark replay in the footer.":"The local index is unavailable. Check the server and reload this page.",true);
   }
 }
 init();
