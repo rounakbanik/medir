@@ -65,7 +65,7 @@ const payload = (name, id) => {
   return JSON.parse(html.match(new RegExp('<script[^>]*id="'+id+'"[^>]*>(.*?)</script>'))[1]);
 };
 const tasks = payload("index","work");
-assert.equal(tasks.length,22);
+assert.equal(tasks.length,25);
 assert.equal(new Set(tasks.map(t => t.id)).size,tasks.length);
 const review = payload("Review","source");
 assert.equal(review.public, true);
@@ -89,3 +89,81 @@ assert.equal(sample.papers.length,70);
 assert.equal(sample.sources,undefined);
 assert.ok(sample.papers.every(p=>!p.reviewer&&!p.relation&&!p.context&&!p.notes));
 console.log("Verified the team checklist, grouped review prompts and paper sample.");
+
+// Only derived IDs, short indication strings, reasons and numbers may be public.
+const screenText = read("repurposing.json");
+assert.doesNotMatch(screenText, /"(abstract|title|snippet|reviewer|answers|note|email|text|url)"\s*:|\/Users\//i);
+const screen = JSON.parse(screenText);
+assert.equal(screen.index,health.index_hash);
+assert.equal(screen.version,JSON.parse(read("release.json")).screen);
+assert.equal(screen.targets.length,health.diseases);
+assert.equal(screen.influenza_flags.length,64);
+assert.equal(read("tracker/influenza.csv").trim().split("\n").length,65);
+assert.equal(read("tracker/held.csv").trim().split("\n").length,53);
+assert.match(read("tracker/index.html"),new RegExp('data-version="'+screen.version+'"'));
+assert.equal(read("tracker/evidence.mjs"),readFileSync(new URL("../scripts/evidence.mjs",import.meta.url),"utf8"));
+const eligible = new Set(data.entities.filter(e=>e.eligible).map(e=>e.id));
+const papers = [];
+let infectious = 0, candidates = 0;
+for (const t of screen.targets) {
+  const old = api("/search",{query:t.id, direction:"disease-to-drug", method:"bm25",
+    feasibility:false, k:10, aggregation:"max"});
+  assert.deepEqual(t.baseline, old.results.map(r=>({
+    drug:r.entity.id, pmid:r.evidence[0].document_id.split(":")[1]
+  })));
+  assert.equal(new Set(t.results.map(r=>r.drug)).size,t.results.length);
+  candidates += t.results.length;
+  for (const row of t.results) {
+    assert.ok(eligible.has(row.drug));
+    const drug = screen.drugs[row.drug];
+    assert.ok(drug.uses.length>0 && drug.uses.length<=3 && row.papers.length);
+    if (drug.infectious) infectious++;
+    assert.ok(!review["pair-review"].some(p=>p.drug_id.toLowerCase()===row.drug.slice(5) &&
+      "disease:"+p.disease_id.replaceAll("_","-")===t.id && p.primary==="relevant"));
+    for (const p of row.papers) {
+      assert.match(p.pmid,/^\d+$/);
+      assert.ok(["title","sentence","pair","candidate"].includes(p.signal));
+      assert.ok(Number.isFinite(p.bm25));
+      papers.push(p);
+    }
+  }
+}
+assert.equal(candidates,45);
+assert.equal(screen.targets.filter(t=>t.results.length).length,9);
+assert.equal(infectious,4);
+assert.equal(papers.length,52);
+assert.equal(papers.filter(p=>!p.in_pool).length,43);
+assert.equal(new Set(papers.map(p=>p.pmid)).size,38);
+const alzheimer = screen.targets.find(t=>t.id==="disease:alzheimer");
+assert.equal(alzheimer.results[0].drug,"drug:db00887");
+assert.equal(alzheimer.results[0].papers[0].pmid,"36172600");
+assert.equal(alzheimer.results[0].papers[0].in_pool,false);
+assert.ok(!papers.some(p=>["19735595","41428676","9270391","41324814"].includes(p.pmid)));
+const stroke = screen.targets.find(t=>t.id==="disease:stroke");
+assert.ok(stroke.results.some(r=>r.drug==="drug:db00207" && screen.drugs[r.drug].infectious &&
+  r.papers.some(p=>p.pmid==="27663279")));
+
+// Synthetic responses exist only in this test. Missing reviews must never score as No.
+const {experiment,measure,combine,downloadData,reviewCsv} =
+  await import(pathToFileURL(resolve(root,"tracker/evidence.mjs")));
+const five = experiment(screen,5), ten = experiment(screen,10);
+assert.equal(five.queue.length,91);
+assert.equal(ten.queue.length,156);
+assert.deepEqual(measure(five,{}),{pending:91});
+const mock = Object.fromEntries(five.queue.map(c=>[c.id,{reason:"proposes",note:"=formula"}]));
+const complete = combine(screen,{},downloadData(screen,mock));
+assert.deepEqual(measure(ten,complete),{pending:65});
+assert.deepEqual(measure(five,complete).scores.repurposing,{
+  relevant:33, slots:60, returned:33, targets:9, precision:33/60, precisionReturned:1
+});
+assert.equal(measure(five,complete).scores.baseline.precision,1);
+const id = five.queue[0].id;
+const different = downloadData(screen,{[id]:{reason:"background",note:"check"}});
+const conflict = combine(screen,complete,different);
+assert.equal(conflict[id].reason,"conflict");
+assert.deepEqual(measure(five,conflict),{pending:1});
+assert.throws(()=>combine(screen,{}, {...different,version:"stale"}));
+assert.throws(()=>combine(screen,{},downloadData(screen,{unknown:{reason:"proposes",note:""}})));
+assert.throws(()=>combine(screen,{},downloadData(screen,{[id]:{reason:"bad",note:""}})));
+assert.match(reviewCsv(screen,mock),/"'=formula"/);
+console.log("Verified 12 BM25 lead lists, the repurposing export and both review cutoffs.");

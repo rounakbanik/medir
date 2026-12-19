@@ -1,5 +1,7 @@
 # Evaluation interpretation
 
+The following metrics apply to the original indication-recovery baseline. The repurposing search uses recorded indications during screening and has a [separate paper relevance protocol](repurposing.md#how-to-measure-relevance).
+
 MAP and nDCG now use the implementations copied from `reference/starter-code/relevance.py`.
 The formulas, docstrings, and comments in that module are unchanged. The adapter pads short
 nDCG input lists with zeros. MAP keeps its original denominator: the number of positive gains

@@ -419,3 +419,89 @@ def test_pair_inspection_distinguishes_retrieval_depth_from_display_limit(corpus
     assert below["reason"] == "cutoff" and below["position"] == 2
     request.k = 2
     assert inspect_pair(engine, request)["reason"] == "returned"
+
+
+def test_repurposing_is_a_separate_search_over_all_papers(team):
+    from drug_repurpose_ir.indexing import build_index
+    from drug_repurpose_ir.repurposing import build_screen
+
+    path = team.paths.team / "RAW/PUBMED/brain.jsonl"
+    # Alpha is an approved Brain drug, but only an investigational use for Other.
+    # Force the baseline to spend its one available paper on a generic match.
+    first = paper(1, title="Other " * 15, abstract="Alpha pricing for Other. " * 20)
+    second = paper(
+        8,
+        title="Repurposing Alpha for Other and Brain",
+        abstract="We investigate Alpha in a new setting. " * 10,
+    )
+    # Keep the document frequency below half so the query term has positive IDF.
+    unrelated = [
+        paper(i, title="Brain", abstract=f"Unrelated {i}. " * 20, mesh=[]) for i in range(9, 13)
+    ]
+    write_jsonl(path, [first, second, *unrelated])
+    write_jsonl(team.paths.team / "RAW/PUBMED/other.jsonl", [dict(first, query_disease_id="other")])
+    team.retrieval.candidate_documents = 1
+    ingest(team)
+    build_index(team)
+    engine = SearchEngine(team)
+    original = engine.search("Other").model_dump()
+    data = build_screen(engine)
+    brain, other = data["targets"]
+    assert not brain["results"] and brain["skipped"]["known"] == 1
+    assert other["baseline"] == [dict(drug="drug:db1", pmid="1")]
+    match = other["results"][0]["papers"][0]
+    assert match["pmid"] == "8" and match["signal"] == "title"
+    assert match["in_pool"] is False
+    assert data["drugs"]["drug:db1"]["uses"] == ["Brain"]
+    assert "title" not in match and "abstract" not in match
+    assert engine.search("Other").model_dump() == original
+
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from drug_repurpose_ir.api import create_app
+
+    client = TestClient(create_app(team))
+    assert client.get("/health").json()["repurposing"]
+    local = client.get("/repurposing").json()
+    assert local["targets"][1]["results"][0]["papers"][0].pop("title") == second["title"]
+    assert local == data
+    # Refuse to join a different set of recorded indications to this snapshot.
+    events = team.paths.team / "Processed/repodb_all.csv"
+    events.write_text(events.read_text() + "\n")
+    with pytest.raises(ValueError, match="Indications changed"):
+        build_screen(engine)
+
+
+@pytest.mark.parametrize(
+    "title, abstract, expected",
+    [
+        ("Repurposing Alpha for Other", "Study.", "title"),
+        ("Therapy in Other", "We study repurposing Alpha for Other.", "sentence"),
+        ("Testing Alpha for Other", "Drug repurposing motivates this work.", "pair"),
+        ("Drug repositioning for Other", "We identified Alpha as a candidate.", "candidate"),
+        ("Repurposing Beta for Other", "Alpha was a comparator.", "context"),
+        ("Repurposing Beta for Other", "Repurposing Beta changed Alpha levels.", "context"),
+        ("Repurposing Alpha for Other imaging", "A diagnostic tracer.", "context"),
+        ("Costs of repurposing Alpha for Other", "Analysis.", "context"),
+        ("Alpha for Other", "Alpha is a repurposed first-line treatment for Other.", "context"),
+        ("Repurposing Alpha for a different disease", "Alpha was studied.", "unclear"),
+        ("Repurposing Alphabet for Other", "Alphabet was studied.", "unclear"),
+    ],
+)
+def test_repurposing_requires_a_drug_specific_role(team, title, abstract, expected):
+    from drug_repurpose_ir.models import Document
+    from drug_repurpose_ir.repurposing import signal
+
+    paper = Document(id="pubmed:1", title=title, abstract=abstract)
+    drug = Entity(id="drug:db1", kind="drug", name="Alpha")
+    assert signal(paper, team.diseases[1], drug) == expected
+
+
+def test_infectious_filter_does_not_use_influenza_substrings():
+    from drug_repurpose_ir.repurposing import is_infectious
+
+    assert is_infectious("Influenza")
+    assert is_infectious("Pneumonia, Bacterial")
+    assert not is_infectious("Haemophilus influenzae pneumonia")
+    assert not is_infectious("Influenza-like symptoms")

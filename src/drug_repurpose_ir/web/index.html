@@ -4,19 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>DrugRePurposeIR · Literature explorer</title>
+  <title>DrugRePurposeIR · Repurposing search</title>
   <link rel="stylesheet" href="./assets/style.css">
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <script defer src="./assets/repurposing.js"></script>
   <script defer src="./assets/app.js"></script>
 </head>
 <body>
 <header><div class="frame mast">
   <a class="brand" href="./"><img src="./assets/mark.svg" alt="" width="36" height="36"><span>DrugRePurpose<span>IR</span></span></a>
-  <nav aria-label="Views"><button class="current" id="explore">Explorer</button><button id="benchmark" disabled>Benchmark</button><!-- team-link --></nav>
+  <nav aria-label="Views"><button id="repurpose" hidden>Repurposing</button><button class="current" id="explore">Explorer</button><button id="benchmark" disabled>Benchmark</button><!-- team-link --></nav>
   <button class="link" id="guide">How it works <span aria-hidden="true">↗</span></button>
 </div></header>
 <main class="frame">
   <div class="meta"><span id="corpus">Opening local index…</span><span id="snapshot"></span></div>
+  <section id="screen" aria-label="Drug repurposing search" hidden>
+    <div class="box pad intent">
+      <div>
+        <div class="overline">Literature search · neurological targets</div>
+        <h1>Drug repurposing search</h1>
+        <p>Find papers studying an existing drug for a different use.</p>
+      </div>
+      <label>Target disease<select id="target" disabled><option>Loading targets…</option></select></label>
+      <label>Recorded indication<select id="origin" disabled>
+        <option value="all">All other uses</option>
+        <option value="infectious">Infectious disease</option>
+      </select></label>
+    </div>
+    <p class="box pad" id="screenStatus" role="status">Screening papers for repurposing language…</p>
+    <div id="screenBody" hidden>
+      <div class="screenBar">
+        <span id="screenCount" role="status"></span>
+        <button id="reviewToggle" class="link" hidden>Use review JSON</button>
+        <input type="file" id="reviewFile" aria-label="Use private review file" accept=".json,application/json" hidden>
+        <a id="baselineLink">Compare with BM25 →</a>
+      </div>
+      <p id="reviewFilter" role="status" class="paperHint" hidden></p>
+      <div class="layout">
+        <div class="box" id="drugList" aria-label="Screened drugs" role="group"></div>
+        <section class="box" id="lead" aria-label="Drug and evidence" aria-live="polite"></section>
+      </div>
+      <details class="box pad" id="screenTrace">
+        <summary>How were these papers selected?</summary>
+        <div id="screenPath"></div>
+      </details>
+    </div>
+  </section>
   <section id="explorer" aria-label="Search workspace">
     <div class="box controls">
       <form id="searchForm">

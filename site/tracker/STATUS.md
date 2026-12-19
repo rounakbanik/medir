@@ -4,6 +4,10 @@ On GitHub, click the pencil to edit. Change only your own completed items from `
 
 ## Code and data
 
+- [ ] C6 Confirm the target scope and check the infectious source labels
+- [ ] C7 Judge the top five lead papers per target and method
+- [ ] C8 Reconcile reviews and record precision and coverage
+
 - [ ] C1 Check how the papers were collected
 - [ ] C2 Verify drug names and FDA matches
 - [ ] C3 Review disease groups, mixed outcomes and BBB labels

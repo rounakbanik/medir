@@ -183,3 +183,63 @@ dialog .tag{margin-top:15px}
 nav a{font-size:14px;white-space:nowrap}
 @media(max-width:420px){nav a{font-size:12px}nav{gap:13px}}
 @media(max-width:880px) and (min-width:651px){.mast{gap:15px}.brand{font-size:17px}.brand img{width:28px}nav{gap:14px}.mast .link,nav a,nav button{font-size:13px}}
+
+/* Repurposing and the baseline share the same navigation, palette and type. */
+.intent{display:grid;grid-template-columns:minmax(290px,1.45fr) minmax(240px,1fr) minmax(180px,.72fr);align-items:center;gap:24px}
+.intent p,.screenBar,#screenTrace,.noHits p{color:var(--muted)}
+.intent label{display:grid;gap:7px;font-size:13px;font-weight:600;min-width:0}
+.intent select{width:100%;min-width:0;padding:12px;font-size:15px;white-space:nowrap;text-overflow:ellipsis}
+.screenBar,.drugsHead,.drugRow,.route{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.screenBar{font-size:14px;font-weight:500;margin:19px 3px 0;flex-wrap:wrap}
+#screenBody .layout{margin-top:12px;grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
+#screenBody .layout.empty{grid-template-columns:1fr}
+#screenStatus,.noHits :is(button,p),#screenTrace{margin-top:15px}
+.drugsHead{border-radius:15px 15px 0 0}
+.drugRow{width:100%;text-align:left;border-top:1px solid var(--line);padding:14px 23px;font-size:16px}
+.drugRow[aria-pressed=true]{background:var(--green);color:#005a50;box-shadow:inset 4px 0 var(--teal)}
+.drugRow:hover{background:#eef7f5}
+.drugRow span:first-child{width:22px;font-size:13px;color:var(--muted)}
+.drugRow span:nth-child(2){flex:1;overflow-wrap:anywhere}
+.drugRow span:last-child{background:#f2f6f9;color:var(--ink);padding:2px 9px;border-radius:7px;font-size:13px}
+.drugRow small,.route small{display:block;color:var(--muted);font-weight:400;margin-top:3px}
+#lead{scroll-margin-top:12px;overflow-wrap:anywhere}
+#lead .flex{flex-wrap:wrap;gap:7px}
+.route{margin-top:18px;border:1px solid #ffffff33;border-radius:12px;padding:16px;background:#ffffff08;font-weight:600;font-size:17px}
+.route div{flex:1}
+.route small{color:#bfdae1;margin:0 0 4px;font-size:12px}
+.route span{font-size:21px;color:#8ee4cd;padding-right:8px}
+.leadPaper{border-left:3px solid #9fdace;padding-left:14px;margin-block:18px}
+.leadPaper a{color:var(--teal);font-size:16px}
+.leadPaper p{margin-top:6px}
+#screenTrace{font-size:14px;line-height:1.6;padding-block:14px}
+#screenTrace summary{color:var(--ink);font-weight:600}
+@media(max-width:1050px){
+ .mast{gap:18px}
+ nav{gap:16px}
+ .intent{grid-template-columns:1fr 1fr;gap:14px}
+ .intent>div{grid-column:1/-1}
+}
+@media(max-width:860px){
+ .mast{height:auto;flex-wrap:wrap;gap:6px;padding-top:10px}
+ .mast nav{order:3;width:100%;height:38px;justify-content:space-between;gap:8px}
+ #screenBody .layout{grid-template-columns:1fr}
+ .drugRow{padding:11px 16px}
+ #drugList{max-height:360px;overflow:auto}
+}
+@media(max-width:560px){
+ .intent{grid-template-columns:1fr}
+ .intent select{font-size:16px}
+ .mast nav button,.mast nav a,.screenBar{font-size:12px}
+ .mast nav{gap:4px}
+ .screenBar{gap:5px;margin-top:12px}
+ .route{font-size:15px;gap:8px;padding:12px}
+ .route span{padding:0}
+ .drugRow{font-size:15px}
+}
+@media(max-width:360px){
+ .mast nav{overflow-x:auto}
+ .mast .link{font-size:12px}
+ .brand{font-size:16px}
+}
+#reviewToggle{margin-left:auto;font-size:inherit}
+@media(max-width:650px){#reviewToggle{margin:0}#screenCount{width:100%}}

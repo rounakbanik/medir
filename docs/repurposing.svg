@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1600 900" role="img" aria-labelledby="heading desc">
+  <title id="heading">One PubMed collection, two search paths</title>
+  <desc id="desc">The repurposing search scans all papers for a change of use. The original baseline retrieves general associations. The new comparison uses human judgments of the lead paper for each drug. Original known-pair recovery is measured separately.</desc>
+  <style>
+    text {font-family:"Helvetica Neue",Arial,sans-serif;fill:#102f40}
+    .eyebrow{font-size:19px;font-weight:700;letter-spacing:2px;fill:#006c60}
+    .title{font-size:48px;font-weight:700;letter-spacing:-1.3px}
+    .step{font-size:29px;font-weight:700;letter-spacing:-.6px}
+    .sentence{font-size:23px;fill:#365468}
+    .label{font-size:22px;font-weight:700;fill:#fff}
+    .minor{font-size:19px;fill:#496478}
+    .branch{font-weight:700;font-size:19px;letter-spacing:1.4px}
+    .wire{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <rect width="1600" height="900" fill="#fff"/>
+  <text x="68" y="58" class="eyebrow">DRUGREPURPOSEIR     /     METHODOLOGY</text>
+  <text x="66" y="121" class="title">One PubMed collection, two search paths</text>
+  <rect x="68" y="157" width="1464" height="90" rx="14" fill="#102f40"/>
+  <g class="wire" stroke="#8ee4cd"><path d="M108 202h31m-16-16v32"/></g>
+  <text x="163" y="210" class="label">32,752 indexed papers</text>
+  <path d="M497 180v44 M1004 180v44" stroke="#5e8290" stroke-width="2"/>
+  <text x="544" y="210" class="label">12 neurological targets</text>
+  <text x="1050" y="210" class="label">761 eligible drug ingredients</text>
+
+  <text x="68" y="302" class="branch" style="fill:#006c60">01    /    REPURPOSING SEARCH</text>
+  <text x="1532" y="302" class="minor" text-anchor="end">Input · neurological target and optional filter on recorded uses</text>
+  <g fill="#e7f6f2"><rect x="68" y="322" width="450" height="178" rx="14"/><rect x="575" y="322" width="450" height="178" rx="14"/><rect x="1082" y="322" width="450" height="178" rx="14"/></g>
+  <path class="wire" stroke="#006c60" d="M532 411h28m-11-11 11 11-11 11M1039 411h28m-11-11 11 11-11 11"/>
+  <text x="94" y="369" class="step">Find changes of use</text>
+  <text x="94" y="409" class="sentence">Scan linked titles and abstracts<tspan x="94" dy="31">for repurposing or repositioning</tspan><tspan x="94" dy="31">before imposing a paper cutoff.</tspan></text>
+  <text x="601" y="369" class="step">Check each drug</text>
+  <text x="601" y="409" class="sentence">Require another repoDB use.<tspan x="601" dy="31">Exclude known target approvals.</tspan><tspan x="601" dy="31">Check the drug’s role in the text.</tspan></text>
+  <text x="1108" y="369" class="step">Rank by the best paper</text>
+  <text x="1108" y="409" class="sentence">Sort by text evidence, then BM25<tspan x="1108" dy="31">with extra repurposing terms.</tspan><tspan x="1108" dy="31">Show uses, BBB and PubMed IDs.</tspan></text>
+
+  <text x="68" y="556" class="branch" style="fill:#235b7b">02    /    ORIGINAL BASELINE</text>
+  <text x="1532" y="556" class="minor" text-anchor="end">Input · disease or drug name</text>
+  <g fill="#edf3f8"><rect x="68" y="576" width="450" height="162" rx="14"/><rect x="575" y="576" width="450" height="162" rx="14"/><rect x="1082" y="576" width="450" height="162" rx="14"/></g>
+  <path class="wire" stroke="#235b7b" d="M532 657h28m-11-11 11 11-11 11M1039 657h28m-11-11 11 11-11 11"/>
+  <text x="94" y="619" class="step">Retrieve general papers</text>
+  <text x="94" y="661" class="sentence">Use BM25, dense or hybrid search.<tspan x="94" dy="31">Keep up to 200 papers per query.</tspan></text>
+  <text x="601" y="619" class="step">Group linked mentions</text>
+  <text x="601" y="661" class="sentence">Check eligibility and group papers<tspan x="601" dy="31">by candidate drug or disease.</tspan></text>
+  <text x="1108" y="619" class="step">Rank associations</text>
+  <text x="1108" y="661" class="sentence">Use the best paper score with an<tspan x="1108" dy="31">optional BBB adjustment.</tspan></text>
+
+  <path d="M68 775H1532" stroke="#c5d6df" stroke-width="2"/>
+  <text x="68" y="816" class="sentence" style="font-weight:700">Paper review</text>
+  <text x="330" y="816" class="sentence">Judge one lead paper per drug for repurposing and unadjusted BM25. Report precision and coverage.</text>
+  <text x="68" y="861" class="sentence" style="font-weight:700">Original benchmark</text>
+  <text x="330" y="861" class="sentence">Measure recovery of known pairs separately. BBB denotes the blood–brain barrier label.</text>
+</svg>

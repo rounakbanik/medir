@@ -251,6 +251,13 @@ function modal(html) {
 trigger("close",()=>$("modal").close());
 trigger("guide",()=>{
   if(!health)return;
+  if(!$("screen").hidden) {
+    modal(`<div class="overline">Repurposing search</div><h2>From an existing use to a new question</h2>
+      <h3>1. Choose a target</h3><p>The numbers count candidates before filtering by indication. Try Stroke, then select Infectious disease to find drugs with an infection-related term in a recorded use.</p>
+      <h3>2. Read the evidence</h3><p>We look for repurposing language across the collection, check drug and disease mentions and exclude known approval matches for the target. A missing match can reflect an incomplete mapping. No claim of novelty follows from it.</p>
+      <h3>3. Compare</h3><p>Baseline searches for general associations in either direction. Benchmark measures recovery of known pairs. Repurposing needs separate human judgments of each drug, target and paper.</p>`);
+    return;
+  }
   modal(`<div class="overline">DrugRePurposeIR</div><h2>How to read a result</h2>
     <h3>1. Find papers</h3><p>BM25 matches words. Dense compares the query with PubMedBERT representations of titles and abstracts. Hybrid combines the two rank lists using reciprocal rank fusion with an offset of ${health.rrf}.</p>
     <h3>2. Group evidence</h3><p>Each search considers up to ${health.depth} retrieved papers. A paper must link both entities. ${health.team?"Disease links come from the original search or an exact MeSH heading. Drug links use a catalogue name in the title or abstract.":""} Only ${number(health.eligible)} of ${number(health.drugs)} drugs are eligible as candidates. You can search any catalogue drug in reverse.</p>
@@ -292,17 +299,33 @@ trigger("inspect",()=>{
   };
   if($("pair").value)$("pairForm").requestSubmit();
 });
-function displayBenchmark(visible){
-  $("explorer").hidden=visible;
-  $("study").hidden=!visible;
-  $("benchmark").classList.toggle("current",visible);
-  $("explore").classList.toggle("current",!visible);
+let showScreen;
+function displayView(name){
+  for (const [button, panel] of [["explore","explorer"],["benchmark","study"],["repurpose","screen"]]) {
+    $(panel).hidden=name!==button;
+    $(button).classList.toggle("current",name===button);
+    $(button).setAttribute("aria-pressed",name===button);
+  }
+  if(name!=="repurpose" && (edition || health?.repurposing))
+    history.replaceState(null, "", "?view="+name);
 }
-trigger("explore",()=>displayBenchmark(false));
+trigger("repurpose",()=>{
+  displayView("repurpose");
+  showScreen();
+});
+trigger("explore",()=>{
+  // On the first switch keep the target in view for a like-for-like comparison.
+  if(!$("screen").hidden && !view && $("target").value){
+    choose("method","bm25");
+    changeDirection("disease-to-drug",$("target").value);
+  }
+  displayView("explore");
+  if(!view && $("query").value.trim())search();
+});
 trigger("benchmark",()=>{
-  displayBenchmark(true);
+  displayView("benchmark");
   $("study").innerHTML=`<div class="box pad"><div class="overline">Indication recovery · provisional mappings</div>
-    <div class="flex"><h1>Known pairs recovered</h1>
+    <div class="flex"><h1>Known pairs recovered · baseline</h1>
     <div class="flex"><select id="metric" aria-label="Metric"><option value="recall">Recall</option><option value="mrr">MRR</option><option value="ndcg">nDCG</option></select>
     <select id="cut" aria-label="Cutoff">${study.ks.map(k=>`<option value="${k}" ${k===10?"selected":""}>Top ${k}</option>`).join("")}</select></div></div>
     <p class="small">${study.positives} positive pairs · ${study.negatives} judged negatives · macro average by query · run ${esc(study.run)} · labels ${esc(study.judgments_sha256.slice(0,10))}</p></div>
@@ -350,17 +373,27 @@ async function init(){
     diseases=items;
     const first=items.find(e=>e.id==="disease:migraine")||items[0];
     const link=new URLSearchParams(location.search);
-    if(edition) {
+    const hasScreen=edition || health.repurposing;
+    if(hasScreen){
+      showScreen=repurposingView(health,edition,esc);
+      $("repurpose").hidden=false;
+      $("explore").textContent="Baseline";
+    }
+    if(edition || health.repurposing) {
       if(["bm25","hybrid","dense"].includes(link.get("method")))choose("method",link.get("method"));
       if(["5","10","20"].includes(link.get("k")))$("depth").value=link.get("k");
       if(["max","sum","top-mean"].includes(link.get("combine")))$("aggregation").value=link.get("combine");
       $("compare").checked=link.get("bbb")==="1";
     }
-    changeDirection(edition && link.has("drug")?"drug-to-disease":"disease-to-drug",
-      (edition && (link.get("drug") || link.get("disease"))) || first?.name);
-    if(first) {
+    changeDirection(hasScreen && link.has("drug")?"drug-to-disease":"disease-to-drug",
+      (hasScreen && (link.get("drug") || link.get("disease"))) || first?.name);
+    // Existing links and bookmarked examples still open their original search.
+    const legacy=["drug","disease","method","k","select","bbb","combine"].some(k=>link.has(k));
+    if(hasScreen && (link.get("view")==="repurposing" || (!legacy && !link.has("view")))){
+      $("repurpose").click();
+    } else if(first) {
       const initialSearch=search();
-      if(edition) {
+      if(hasScreen) {
         await initialSearch;
         const target=link.get("select");
         if(target && view) {
@@ -371,7 +404,7 @@ async function init(){
     }
     study=await api("/study").catch(()=>null);
     $("benchmark").disabled=!study;
-    if(edition && study && link.get("view")==="benchmark")$("benchmark").click();
+    if(study && link.get("view")==="benchmark")$("benchmark").click();
     if(!study)$("benchmark").title="No evaluation matching this index and label set.";
   } catch {
     setStatus(edition?"Could not load the saved study. Refresh this page or open the benchmark replay in the footer.":"The local index is unavailable. Check the server and reload this page.",true);

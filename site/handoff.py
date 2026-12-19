@@ -92,12 +92,49 @@ def forms(target, study):
             writer.writerows(data[name])
 
 
-def handoff(output, version, study, figures):
+def handoff(output, version, study, figures, screen):
     target = output / "tracker"
     target.mkdir()
     forms(target, study)
-    for name in ("tracker.css", "tracker.js"):
+    for name in ("tracker.css", "tracker.js", "judge.mjs"):
         shutil.copyfile(SOURCE / name, target / name)
+    shutil.copyfile(HERE.parent / "scripts/evidence.mjs", target / "evidence.mjs")
+    shutil.copyfile(HERE.parent / "docs/repurposing.svg", target / "methodology.svg")
+    catalogue = json.loads((SNAPSHOT / "search.json").read_text())["entities"]
+    names = {e["id"]: e["name"] for e in catalogue}
+    with (target / "influenza.csv").open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(
+            ["drug_id", "drug", "mapped_group", "approved_strings", "decision", "source"]
+        )
+        for row in screen["influenza_flags"]:
+            writer.writerow(
+                [
+                    row["id"][5:].upper(),
+                    names[row["id"]],
+                    "influenza",
+                    "|".join(row["uses"]),
+                    "",
+                    "",
+                ]
+            )
+    with (target / "held.csv").open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["target", "drug_id", "drug", "pmid", "flag", "link", "decision"])
+        for t in screen["targets"]:
+            for row in t["held"]:
+                pmid, key = row["pmid"], row["drug"]
+                writer.writerow(
+                    [
+                        t["name"],
+                        key[5:].upper(),
+                        screen["drugs"][key]["name"],
+                        pmid,
+                        row["flag"],
+                        f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
+                        "",
+                    ]
+                )
     images = []
     for stem in figures:
         title = {
@@ -129,6 +166,7 @@ def handoff(output, version, study, figures):
     fields = dict(
         REV=version,
         SHORT=version[:7],
+        SCREEN=screen["version"],
         SRC=REPO + "/blob/main/src/drug_repurpose_ir",
         REPO=REPO,
         SCORES="".join(scores),

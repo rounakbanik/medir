@@ -1,5 +1,7 @@
 # Final project tracking
 
+**Current handoff.** Start with [paper review](https://rounakbanik.github.io/medir/tracker/#evidence) before inspecting rankings. The new search screens papers for a specific change of use. We still need human judgments and confirmation of the infectious source mappings and target scope. See [the new method](repurposing.md), [data checks](https://rounakbanik.github.io/medir/tracker/#review) and [current code ZIP](../submission/DrugRePurposeIR-code.zip). The draft report and the earlier results below cover the original neuro-v1 baseline.
+
 [Team tracker and walkthrough](https://rounakbanik.github.io/medir/tracker/) · [Shared checklist](../site/tracker/STATUS.md) · [Hosted explorer](https://rounakbanik.github.io/medir/) · [Verified code ZIP](https://rounakbanik.github.io/medir/results/DrugRePurposeIR-code.zip)
 
 On another laptop, start with the [first-time README](../README.md#first-time-here). The `delivery/` paths below are local working files and are omitted from Git. The tracker links to the public results and review forms. Keep all reviewer downloads private.

@@ -174,3 +174,33 @@ input[type=checkbox]{accent-color:var(--teal);width:20px;height:20px;flex:none;c
   footer span{display:block;margin:7px 0}
   footer span:last-child{max-width:none}
 }
+
+/* The review form never sends an answer to the site. */
+#evidence button{cursor:pointer;font:inherit;font-size:14px;font-weight:600}
+#evidence button:not(.button){background:none;border:none;color:var(--teal);padding:7px 0}
+#evidence button:disabled{opacity:.45;cursor:default}
+#evidence .judging{display:flex;gap:16px;flex-wrap:wrap;align-items:end;margin:20px 0 12px}
+#evidence label{display:block;min-width:0}
+#evidence select,#evidence textarea{max-width:100%}
+#evidence textarea{font:inherit;font-weight:400;display:block;background:white;color:var(--ink);width:100%;margin-top:6px;border:1px solid #afc5cf;border-radius:9px;padding:12px;resize:vertical}
+#evidence .question{display:flex;gap:22px;align-items:center;justify-content:space-between;background:#eef4f7;border-radius:12px;padding:20px;margin-top:18px}
+#evidence h3{margin:8px 0;font-size:24px}
+#evidence .question p{font-size:14px;margin-top:0}
+#decision label{margin-top:16px}
+#evidence .importFile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#importReview{max-width:100%}
+#paperScores strong{display:block}
+#evidence details{margin-top:14px;font-size:15px}
+#evidence .two{align-items:stretch}
+#evidence .two p{font-size:15px}
+@media(max-width:760px){
+ nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+ nav a{font-size:12px;line-height:1.25;padding:10px 3px}
+ #evidence .question{display:block;padding:15px}
+ #evidence .question a{margin-top:14px}
+ #evidence select,.judging label{width:100%}
+ #evidence .judging{display:grid;grid-template-columns:100%}
+}
+.methodFigure{margin:22px 0;overflow:hidden}
+.methodFigure img{width:100%;height:auto;display:block}
+.methodFigure figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}

@@ -4,6 +4,10 @@ Paths and commands below are relative to the project root.
 
 ## How it works
 
+The default team search follows [the repurposing screen](repurposing.md). It reads the shared paper index and approved source indications, then checks each drug's role before grouping papers. See [repurposing.py](../src/drug_repurpose_ir/repurposing.py) and [the browser controls](../src/drug_repurpose_ir/web/repurposing.js).
+
+The original general search and its benchmark follow this path.
+
 ```text
 PubMed abstracts ──→ clean and deduplicate ──→ link drug/disease mentions ──→ indexes
                                                      ↑

@@ -42,7 +42,7 @@ def build(output):
         raise ValueError("Verify the new study archive and update ARCHIVE_SHA before publishing.")
     assets = output / "assets"
     assets.mkdir(parents=True)
-    for name in ["style.css", "mark.svg", "app.js"]:
+    for name in ["style.css", "mark.svg", "app.js", "repurposing.js"]:
         shutil.copyfile(WEB / name, assets / name)
     shutil.copyfile(HERE / "snapshot.mjs", assets / "snapshot.mjs")
     shutil.copyfile(SNAPSHOT / "search.json", output / "search.json")
@@ -53,21 +53,37 @@ def build(output):
             (results / name).write_bytes(archive.read("DrugRePurposeIR/results/" + name))
     shutil.copyfile(ARCHIVE, results / ARCHIVE.name)
     study = json.loads((results / "study.json").read_text())
+    screen = json.loads((SNAPSHOT / "repurposing.json").read_text())
+    source = hashlib.sha256((WEB.parent / "repurposing.py").read_bytes()).hexdigest()
+    payload = {key: val for key, val in screen.items() if key != "version"}
+    fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+    if screen["implementation"] != source or screen["index"] != study["index_hash"]:
+        raise ValueError("Regenerate the repurposing screen for this implementation and index.")
+    if screen["schema"] != 1 or screen["version"] != fingerprint:
+        raise ValueError("Repurposing export changed. Recreate the screen and review version.")
+    shutil.copyfile(SNAPSHOT / "repurposing.json", output / "repurposing.json")
     html = (WEB / "index.html").read_text()
     html = replace_once(html, "<body>", f'<body data-snapshot="{version}">')
     html = replace_once(html, "<!-- team-link -->", '<a href="./tracker/">Team tracker</a>')
-    handoff(output, version, study, FIGURES)
+    handoff(output, version, study, FIGURES, screen)
     html = replace_once(
         html,
         '<a href="/docs" target="_blank" rel="noopener">Local API ↗</a>',
         '<a href="./results/Explore.html">Benchmark replay ↗</a>',
     )
-    for name in ["style.css", "app.js"]:
+    for name in ["style.css", "app.js", "repurposing.js"]:
         html = replace_once(html, f'./assets/{name}"', f'./assets/{name}?v={version}"')
     (output / "index.html").write_text(html)
     (output / ".nojekyll").touch()
     (output / "release.json").write_text(
-        json.dumps({"commit": version, "study": study["run"], "archive_sha256": ARCHIVE_SHA})
+        json.dumps(
+            {
+                "commit": version,
+                "study": study["run"],
+                "archive_sha256": ARCHIVE_SHA,
+                "screen": fingerprint,
+            }
+        )
     )
 
 

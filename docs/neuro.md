@@ -1,5 +1,7 @@
 # Rebuilding the neurological study
 
+These instructions reproduce the original baseline. The same prepared data and index support [repurposing search and paper review](repurposing.md). The [hosted tracker](https://rounakbanik.github.io/medir/tracker/#evidence) lets the team review papers without rebuilding.
+
 The main configuration is [configs/neuro.yaml](../configs/neuro.yaml). The old [mixed pilot](pilot.md) still uses `configs/default.yaml` and the original folders. Never add the pilot PubMed results or the supplemental anchor query to the annual sample. An unqualified `drugir run` uses the pilot.
 
 ## Inputs

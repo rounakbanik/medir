@@ -34,7 +34,22 @@ A UI push publishes the new frontend against the same benchmark. A Python change
 ```sh
 python site/export.py runs/neuro/reviewed/results
 python site/export_review.py runs/neuro/reviewed/review
+python scripts/export_repurposing.py --output site/snapshot/repurposing.json
 python scripts/package.py runs/neuro/reviewed/results --output site/snapshot/DrugRePurposeIR-code.zip
 ```
 
 Check the archive contents and new SHA-256 before updating the pin in `build.py`. Export the seven figures as 1920 × 1080 PNGs under `site/snapshot/figures/` with the same stems as the SVGs. Reconcile the walkthrough, study-specific regression examples, labels, figures and recording with this same run. Rebuild and verify locally before merging. The snapshot includes derived names, identifiers, scores, and counts. See [attribution and data sources](../docs/references.md). Keep raw exports, paper excerpts, reviewer files, credentials, model weights and prompt histories out of the public repository.
+
+## Refresh the repurposing search
+
+The homepage leads with repurposing. The original browser rankings, pair inspector and benchmark remain available under Baseline and Benchmark. The [paper review](https://rounakbanik.github.io/medir/tracker/#evidence) uses the same export as the new search. See [screen and review rules](../docs/repurposing.md) for examples, limitations and replay.
+
+After preparing and indexing the private data on a trusted machine, regenerate the export whenever the screening code, index or indication inputs change.
+
+```sh
+python scripts/export_repurposing.py --output site/snapshot/repurposing.json
+```
+
+Check the export and its new version before committing. The build checks the index, code and payload hashes. The browser checks reproduce the baseline lead lists, expected screen counts and review queues. Update the walkthrough, expected counts and tests deliberately if the study changes. An old review JSON cannot be imported into a new version.
+
+`scripts/evidence.mjs` is shared by the browser and the Node replay. `tracker/judge.mjs` manages reviewer drafts, local downloads and conflict handling. The browser never sends judgments to GitHub. Avoid putting any private files under `site/`. Users can import agreed judgments in the public search to restrict it to papers marked Yes for the displayed drug and target.

@@ -27,6 +27,8 @@ jobs:
           python3 scripts/verify_results.py _site/results
           python3 site/check_links.py _site
           node --check _site/assets/app.js
+          node --check _site/assets/repurposing.js
+          node --check _site/tracker/judge.mjs
           node --check _site/tracker/tracker.js
           node site/check.mjs _site
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

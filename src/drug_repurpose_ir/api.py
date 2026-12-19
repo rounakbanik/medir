@@ -16,6 +16,7 @@ from .entities import normalize
 from .indexing import dense_signature, signature
 from .io import digest
 from .models import SearchRequest, SearchResponse
+from .repurposing import build_screen
 
 WEB = Path(__file__).parent / "web"
 
@@ -97,6 +98,7 @@ def create_app(settings):
     index_hash = engine.manifest["index_hash"]
     catalogue = sorted(engine.registry.entities.values(), key=lambda e: e.name.casefold())
     diseases = [e for e in catalogue if e.kind == "disease"]
+    screen = None
 
     @app.get("/", include_in_schema=False)
     def home():
@@ -125,6 +127,7 @@ def create_app(settings):
             "aggregation": settings.retrieval.aggregation,
             "weight": settings.retrieval.bbb_weight,
             "team": bool(settings.paths.team),
+            "repurposing": bool(settings.paths.team and not settings.evaluation.cutoff_year),
             "rrf": settings.retrieval.rrf_k,
             "demo": settings.paths.raw.name == "demo",
         }
@@ -147,6 +150,18 @@ def create_app(settings):
     @app.post("/trace")
     def trace(request: TraceRequest):
         return guarded(lambda: inspect_pair(engine, request))
+
+    @app.get("/repurposing")
+    def repurposing():
+        """Share one full-corpus pass across the local browser's target filters."""
+
+        def load():
+            nonlocal screen
+            if screen is None:
+                screen = build_screen(engine, include_text=True)
+            return screen
+
+        return guarded(load)
 
     @app.get("/entities")
     def entities(kind: str = "disease", q: str = "", limit: int = 20):

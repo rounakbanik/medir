@@ -1,14 +1,18 @@
 # DrugRePurposeIR
 
-DrugRePurposeIR searches PubMed in two directions. Enter **Migraine** to see a ranked list of drugs, or **Sumatriptan** to see the diseases linked to that drug. Open a result to inspect the supporting papers. You can also check why a specific pair was left out and see how a blood–brain barrier (BBB) adjustment changes the ranking.
+DrugRePurposeIR helps a reader find papers that investigate an existing drug for a different disease. Choose **Stroke**, then **Infectious disease** under Recorded indication. Select a drug to see an example use from repoDB, the research target, the matching PubMed papers and why they were selected.
 
-The research question is how well literature search recovers known drug–disease relationships. A paper can mention a drug in passing or describe an adverse effect. A high rank alone tells us nothing about whether a treatment works.
+The current collection covers **12 neurological targets**. The infectious filter looks at a drug's recorded uses. Infectious target papers would require another collection. The matches are provisional research leads. Neither a match nor a missing indication establishes novelty, clinical benefit or safety.
+
+**Baseline** preserves the original general search in both directions. Try **Migraine** to find drugs, or **Sumatriptan** to find diseases. **Benchmark** measures how often that system recovers known pairs. The repurposing search has a separate human review of the actual papers.
 
 ## First time here?
 
 | Goal | Start here |
 |---|---|
-| Try the real study in a browser | [Open the explorer](https://rounakbanik.github.io/medir/?method=bm25&k=5&select=Sumatriptan) and toggle **Compare BBB adjustment**. In the recorded BM25 example, Sumatriptan moves from fifth to fourth. |
+| Search for repurposing studies | [Try the Stroke example](https://rounakbanik.github.io/medir/?view=repurposing&target=stroke&origin=infectious) · [How the screen works](docs/repurposing.md) |
+| Review papers before looking at rankings | [Open the shuffled cases](https://rounakbanik.github.io/medir/tracker/#evidence). Save a private JSON. Import the agreed JSON into the hosted search to display only papers marked Yes. |
+| Try the baseline | [Open the original explorer](https://rounakbanik.github.io/medir/?method=bm25&k=5&select=Sumatriptan) and toggle **Compare BBB adjustment**. In the recorded BM25 example, Sumatriptan moves from fifth to fourth. |
 | Pick up the team's work | [Project tracker](https://rounakbanik.github.io/medir/tracker/) · [Review the flagged pairs](https://rounakbanik.github.io/medir/tracker/Review.html) · [Editable report draft](https://github.com/rounakbanik/medir/blob/main/DrugRePurposeIR%20-%20Final%20Report%20Draft.docx) |
 | Get the tested Python code and results | [Download the revised code ZIP](https://github.com/rounakbanik/medir/raw/refs/heads/main/submission/DrugRePurposeIR-code.zip). It includes the local app, demo, tests and numerical replay. The team inputs are separate. |
 | Run the app on a laptop | [Install once](#install-once), then try the [fictional demo](#fictional-demo) or [set up the real study](#set-up-the-real-study). |
@@ -16,7 +20,7 @@ The research question is how well literature search recovers known drug–diseas
 | Inspect the measurements | [Replay all eight methods](https://rounakbanik.github.io/medir/results/Explore.html) · [Recorded study ZIP](https://rounakbanik.github.io/medir/results/DrugRePurposeIR-code.zip) · [Data and model sources](docs/references.md) |
 | Explain or change the code | [Walk through one query](#how-one-search-works) · [Find the relevant files](#project-structure) |
 
-The hosted explorer uses saved paper matches from **neuro-v1**, the provisional 12-disease study. It works without an installation. The local Python app runs the search itself and can display excerpts, use new data and evaluate changes.
+The hosted app uses a saved repurposing screen and frozen baseline matches from **neuro-v1**. It works without installation. Python computes both locally. The fictional demo and older pilot run the baseline only.
 
 ## Run locally
 
@@ -113,7 +117,7 @@ drugir serve --config configs/neuro.yaml --port 8650
 
 The first command prepares the records and builds the word index. Expect **32,752 papers and 1,583 entities** comprising 12 diseases and 1,571 drugs. The study's ingredient rule allows 761 drugs to appear as candidates. Always pass `--config configs/neuro.yaml` for this study. An unqualified `drugir run` selects the older [mixed pilot](docs/pilot.md).
 
-Open [the local app](http://127.0.0.1:8650/) and try **Migraine**. Select **Check a pair** and try **Alzheimer Disease** with **Donepezil** to see the approval filter in action. [Health](http://127.0.0.1:8650/health) shows what loaded and the [API docs](http://127.0.0.1:8650/docs) let you test requests. No separate frontend build is needed. On later visits run just the `serve` command unless the inputs or settings changed.
+Open [the local app](http://127.0.0.1:8650/) and try **Stroke**. The first request to [the repurposing endpoint](http://127.0.0.1:8650/repurposing) scans the collection and caches the lists until the server restarts. For the original search, select **Baseline** and try **Migraine**. Use **Check a pair** with **Alzheimer Disease** and **Donepezil** to see the ingredient filter. [Health](http://127.0.0.1:8650/health) shows what loaded and the [API docs](http://127.0.0.1:8650/docs) let you test requests. No separate frontend build is needed. On later visits run just the `serve` command unless the inputs or settings changed.
 
 ### 3. Run neural search or the entire evaluation
 
@@ -131,7 +135,9 @@ Open `runs/neuro/my-study/results/Explore.html` for the saved rankings or `runs/
 
 ## How one search works
 
-For `drugir search "Migraine" --config configs/neuro.yaml --method bm25 --k 5`, follow [`SearchEngine.search`](src/drug_repurpose_ir/engine.py).
+**Repurposing.** For Stroke, [`build_screen`](src/drug_repurpose_ir/repurposing.py) scans the full collection for linked papers with change-of-use language. It requires an eligible ingredient and another recorded use, screens out mapped target approvals and checks the drug's role in the text. The strongest paper ranks each drug, with expanded BM25 scores breaking ties within a match tier. The BBB label is shown for context. Use **Compare with BM25** to open the general search for the same disease. [Screening rules and scoring instructions](docs/repurposing.md) explain what the data can support.
+
+**Baseline.** For `drugir search "Migraine" --config configs/neuro.yaml --method bm25 --k 5`, follow [`SearchEngine.search`](src/drug_repurpose_ir/engine.py).
 
 1. **Resolve the name.** `Registry.resolve` maps “Migraine” to `disease:migraine`. The direction tells the engine to look for drugs. A DrugBank ID can also resolve a query, but the literature search uses natural names.
 2. **Rank papers.** `retrieve` asks the homework BM25 ranker for up to 200 papers. Dense search uses vector similarity. Hybrid adds each paper's contributions of `1 / (60 + rank)` from the two lists.
@@ -139,7 +145,7 @@ For `drugir search "Migraine" --config configs/neuro.yaml --method bm25 --k 5`, 
 4. **Rank the drugs.** `_rank_entities` scales the scores within this query. If the best score is 8, a score of 6 becomes 0.75. With `--feasibility`, a known BBB-positive drug gets 0.15 more and a BBB-negative drug gets 0.15 less for a CNS disease. Unknown and conflicting labels add zero. This example would become 0.90 for a positive label.
 5. **Return the top five.** In neuro-v1, BM25 finds 27 eligible drug candidates for Migraine. Sumatriptan has eight supporting papers in the pool. The app shows up to three excerpts per result with PubMed links.
 
-**Where the correct answers come in.** Search never reads the answer key. Afterward, [`evaluation.py`](src/drug_repurpose_ir/evaluation.py) checks the ranked IDs against repoDB pairs. The primary rule counts any approved indication mapped to that disease. All 106 positive pairs count toward recall, including 42 with no exact FDA ingredient match and five more without a shared paper. Those missing matches are review questions. The labels measure recovery of known links and cannot establish biological feasibility.
+**Baseline evaluation.** The original search never reads the answer key. Afterward, [`evaluation.py`](src/drug_repurpose_ir/evaluation.py) checks the ranked IDs against repoDB pairs. The primary rule counts any approved indication mapped to that disease. All 106 positive pairs count toward recall, including 42 with no exact FDA ingredient match and five more without a shared paper. The new screen uses repoDB during selection, so its evaluation relies on independent judgments of a target, drug and PMID.
 
 ## Project structure
 
@@ -153,6 +159,8 @@ Start in [`src/drug_repurpose_ir/`](src/drug_repurpose_ir/). The table follows t
 | [`indexing.py`](src/drug_repurpose_ir/indexing.py) and [`vector_cache.py`](src/drug_repurpose_ir/vector_cache.py) | Build or reuse the word index and vectors. The same row number identifies a paper in both. |
 | [`ir/`](src/drug_repurpose_ir/ir/) and [`reference_adapter.py`](src/drug_repurpose_ir/reference_adapter.py) | Packaged SI 650 tokenizer, index, rankers and metrics. The adapter passes them integer paper IDs and configured models. [Reuse notes](docs/reference-integration.md) explain the homework boundary. You do not need a separate `reference/` folder to run the app. |
 | [`engine.py`](src/drug_repurpose_ir/engine.py) | Paper retrieval, reciprocal rank fusion, cross-encoder reranking, random and indirect MeSH baselines, entity scoring, BBB adjustment and excerpts. |
+| [`repurposing.py`](src/drug_repurpose_ir/repurposing.py) and [`export_repurposing.py`](scripts/export_repurposing.py) | Separate full-corpus search, recorded uses, match tiers and versioned public export. |
+| [`evidence.mjs`](scripts/evidence.mjs) and [`score_evidence.mjs`](scripts/score_evidence.mjs) | Shared review queue, agreement checks and offline precision replay. |
 | [`api.py`](src/drug_repurpose_ir/api.py) and [`web/`](src/drug_repurpose_ir/web/) | FastAPI endpoints, pair inspection, and the browser's HTML, CSS and JavaScript. The CLI and local app share one search implementation. |
 | [`evaluation.py`](src/drug_repurpose_ir/evaluation.py) and [`scripts/analyze_run.py`](scripts/analyze_run.py) | `build_queries` selects queries, `run_methods` scores each method, `summarize` compares them and `trace_pair` identifies where a known pair drops out. |
 | [`scripts/`](scripts/) | `check_inputs.py` checks the backup, `reproduce.py` runs the study, `verify_results.py` and `verify_intervals.py` check outputs, and `package.py` builds a filtered code ZIP. |

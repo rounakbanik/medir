@@ -1,0 +1,3271 @@
+{
+  "schema": 1,
+  "index": "00b67eccbe5510dc459968fe8055ff747542acdd7c8aa198f6ef2912eb350647",
+  "targets": [
+    {
+      "id": "disease:alzheimer",
+      "name": "Alzheimer Disease",
+      "intent_papers": 54,
+      "skipped": {
+        "ingredient": 30
+      },
+      "results": [
+        {
+          "drug": "drug:db00887",
+          "papers": [
+            {
+              "pmid": "36172600",
+              "year": 2021,
+              "signal": "title",
+              "in_pool": false,
+              "bm25": 24.107688
+            }
+          ]
+        },
+        {
+          "drug": "drug:db01267",
+          "papers": [
+            {
+              "pmid": "39700174",
+              "year": 2024,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 27.377552
+            }
+          ]
+        },
+        {
+          "drug": "drug:db01166",
+          "papers": [
+            {
+              "pmid": "36510663",
+              "year": 2022,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 16.888636
+            }
+          ]
+        },
+        {
+          "drug": "drug:db04868",
+          "papers": [
+            {
+              "pmid": "41348991",
+              "year": 2025,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 25.492061
+            }
+          ]
+        },
+        {
+          "drug": "drug:db01050",
+          "papers": [
+            {
+              "pmid": "36450252",
+              "year": 2022,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 25.217255
+            }
+          ]
+        },
+        {
+          "drug": "drug:db01241",
+          "papers": [
+            {
+              "pmid": "36450252",
+              "year": 2022,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 25.217255
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00338",
+          "papers": [
+            {
+              "pmid": "38081829",
+              "year": 2023,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 25.184807
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00996",
+          "papers": [
+            {
+              "pmid": "38081829",
+              "year": 2023,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 25.184807
+            }
+          ]
+        }
+      ],
+      "held": [
+        {
+          "drug": "drug:db00435",
+          "pmid": "26480871",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00747",
+          "pmid": "26480871",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db01197",
+          "pmid": "26697495",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00158",
+          "pmid": "29990107",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00635",
+          "pmid": "29990107",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db06655",
+          "pmid": "30428311",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00367",
+          "pmid": "31792364",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db00363",
+          "pmid": "33274491",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db01238",
+          "pmid": "33274491",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00222",
+          "pmid": "35572351",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00641",
+          "pmid": "36450252",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db04946",
+          "pmid": "41428676",
+          "flag": "context"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db00989",
+          "pmid": "19735595"
+        },
+        {
+          "drug": "drug:db01037",
+          "pmid": "9720483"
+        },
+        {
+          "drug": "drug:db00641",
+          "pmid": "16276238"
+        },
+        {
+          "drug": "drug:db00184",
+          "pmid": "7606080"
+        },
+        {
+          "drug": "drug:db00145",
+          "pmid": "10080566"
+        },
+        {
+          "drug": "drug:db00260",
+          "pmid": "10080566"
+        },
+        {
+          "drug": "drug:db00502",
+          "pmid": "7635851"
+        },
+        {
+          "drug": "drug:db00564",
+          "pmid": "7635851"
+        },
+        {
+          "drug": "drug:db00555",
+          "pmid": "9660108"
+        },
+        {
+          "drug": "drug:db00393",
+          "pmid": "41467376"
+        }
+      ]
+    },
+    {
+      "id": "disease:parkinson",
+      "name": "Parkinson Disease",
+      "intent_papers": 30,
+      "skipped": {
+        "ingredient": 17
+      },
+      "results": [
+        {
+          "drug": "drug:db00181",
+          "papers": [
+            {
+              "pmid": "26542636",
+              "year": 2015,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 26.603645
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00973",
+          "papers": [
+            {
+              "pmid": "41419122",
+              "year": 2025,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 13.623323
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00501",
+          "papers": [
+            {
+              "pmid": "39628315",
+              "year": 2024,
+              "signal": "pair",
+              "in_pool": false,
+              "bm25": 18.743005
+            }
+          ]
+        }
+      ],
+      "held": [
+        {
+          "drug": "drug:db02546",
+          "pmid": "33211252",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00435",
+          "pmid": "41419122",
+          "flag": "unclear"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db01235",
+          "pmid": "31854465"
+        },
+        {
+          "drug": "drug:db00640",
+          "pmid": "14702141"
+        },
+        {
+          "drug": "drug:db00206",
+          "pmid": "41432040"
+        },
+        {
+          "drug": "drug:db01068",
+          "pmid": "16152765"
+        },
+        {
+          "drug": "drug:db00184",
+          "pmid": "17631864"
+        },
+        {
+          "drug": "drug:db05271",
+          "pmid": "17009915"
+        },
+        {
+          "drug": "drug:db00363",
+          "pmid": "21970092"
+        },
+        {
+          "drug": "drug:db00248",
+          "pmid": "18788836"
+        },
+        {
+          "drug": "drug:db00915",
+          "pmid": "8629572"
+        },
+        {
+          "drug": "drug:db00190",
+          "pmid": "8719046"
+        }
+      ]
+    },
+    {
+      "id": "disease:als",
+      "name": "Amyotrophic Lateral Sclerosis",
+      "intent_papers": 45,
+      "skipped": {
+        "ingredient": 25,
+        "known": 6
+      },
+      "results": [
+        {
+          "drug": "drug:db00564",
+          "papers": [
+            {
+              "pmid": "29656576",
+              "year": 2018,
+              "signal": "title",
+              "in_pool": false,
+              "bm25": 27.025239
+            }
+          ]
+        },
+        {
+          "drug": "drug:db01025",
+          "papers": [
+            {
+              "pmid": "38443977",
+              "year": 2024,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 36.171442
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00745",
+          "papers": [
+            {
+              "pmid": "41238422",
+              "year": 2025,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 29.42921
+            },
+            {
+              "pmid": "33987813",
+              "year": 2021,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 35.524895
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00995",
+          "papers": [
+            {
+              "pmid": "36178612",
+              "year": 2022,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 27.301924
+            }
+          ]
+        },
+        {
+          "drug": "drug:db05015",
+          "papers": [
+            {
+              "pmid": "36178612",
+              "year": 2022,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 27.301924
+            },
+            {
+              "pmid": "41205733",
+              "year": 2025,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 32.955085
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00794",
+          "papers": [
+            {
+              "pmid": "38086800",
+              "year": 2023,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 25.525945
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00317",
+          "papers": [
+            {
+              "pmid": "39500920",
+              "year": 2024,
+              "signal": "sentence",
+              "in_pool": true,
+              "bm25": 23.843069
+            }
+          ]
+        },
+        {
+          "drug": "drug:db01119",
+          "papers": [
+            {
+              "pmid": "39500920",
+              "year": 2024,
+              "signal": "sentence",
+              "in_pool": true,
+              "bm25": 23.843069
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00544",
+          "papers": [
+            {
+              "pmid": "30640943",
+              "year": 2019,
+              "signal": "pair",
+              "in_pool": false,
+              "bm25": 31.14521
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00958",
+          "papers": [
+            {
+              "pmid": "40180646",
+              "year": 2025,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 40.86101
+            }
+          ]
+        },
+        {
+          "drug": "drug:db04868",
+          "papers": [
+            {
+              "pmid": "40180646",
+              "year": 2025,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 40.86101
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00207",
+          "papers": [
+            {
+              "pmid": "41205733",
+              "year": 2025,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 32.955085
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00254",
+          "papers": [
+            {
+              "pmid": "41205733",
+              "year": 2025,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 32.955085
+            }
+          ]
+        },
+        {
+          "drug": "drug:db08896",
+          "papers": [
+            {
+              "pmid": "39673548",
+              "year": 2024,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 24.14793
+            }
+          ]
+        }
+      ],
+      "held": [
+        {
+          "drug": "drug:db01100",
+          "pmid": "31342410",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db00543",
+          "pmid": "33987813",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db06819",
+          "pmid": "37243319",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00734",
+          "pmid": "40745959",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00745",
+          "pmid": "41205733",
+          "flag": "unclear"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db00740",
+          "pmid": "29998226"
+        },
+        {
+          "drug": "drug:db00437",
+          "pmid": "27815397"
+        },
+        {
+          "drug": "drug:db04854",
+          "pmid": "27815397"
+        },
+        {
+          "drug": "drug:db01234",
+          "pmid": "28641540"
+        },
+        {
+          "drug": "drug:db00393",
+          "pmid": "8664560"
+        },
+        {
+          "drug": "drug:db00996",
+          "pmid": "8960715"
+        },
+        {
+          "drug": "drug:db00317",
+          "pmid": "39500920"
+        },
+        {
+          "drug": "drug:db01119",
+          "pmid": "39500920"
+        },
+        {
+          "drug": "drug:db09037",
+          "pmid": "40923926"
+        },
+        {
+          "drug": "drug:db00640",
+          "pmid": "27350567"
+        }
+      ]
+    },
+    {
+      "id": "disease:multiple-sclerosis",
+      "name": "Multiple Sclerosis",
+      "intent_papers": 20,
+      "skipped": {
+        "ingredient": 14,
+        "known": 6
+      },
+      "results": [
+        {
+          "drug": "drug:db00393",
+          "papers": [
+            {
+              "pmid": "33184094",
+              "year": 2020,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 20.4077
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00555",
+          "papers": [
+            {
+              "pmid": "33184094",
+              "year": 2020,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 20.4077
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00776",
+          "papers": [
+            {
+              "pmid": "33184094",
+              "year": 2020,
+              "signal": "candidate",
+              "in_pool": false,
+              "bm25": 20.4077
+            }
+          ]
+        }
+      ],
+      "held": [
+        {
+          "drug": "drug:db00252",
+          "pmid": "21619866",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00435",
+          "pmid": "21619866",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00555",
+          "pmid": "21619866",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db01590",
+          "pmid": "33131698",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00627",
+          "pmid": "33184094",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00531",
+          "pmid": "38058171",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db00641",
+          "pmid": "38058171",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db00993",
+          "pmid": "38058171",
+          "flag": "context"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db00108",
+          "pmid": "18784381"
+        },
+        {
+          "drug": "drug:db05259",
+          "pmid": "12894379"
+        },
+        {
+          "drug": "drug:db00993",
+          "pmid": "18691149"
+        },
+        {
+          "drug": "drug:db00068",
+          "pmid": "19797261"
+        },
+        {
+          "drug": "drug:db01097",
+          "pmid": "39644471"
+        },
+        {
+          "drug": "drug:db08880",
+          "pmid": "39644471"
+        },
+        {
+          "drug": "drug:db00242",
+          "pmid": "38037996"
+        },
+        {
+          "drug": "drug:db00811",
+          "pmid": "38037996"
+        },
+        {
+          "drug": "drug:db00060",
+          "pmid": "10895148"
+        },
+        {
+          "drug": "drug:db00531",
+          "pmid": "7729328"
+        }
+      ]
+    },
+    {
+      "id": "disease:epilepsy",
+      "name": "Epilepsy",
+      "intent_papers": 15,
+      "skipped": {
+        "known": 6,
+        "ingredient": 11
+      },
+      "results": [
+        {
+          "drug": "drug:db08908",
+          "papers": [
+            {
+              "pmid": "37940957",
+              "year": 2023,
+              "signal": "title",
+              "in_pool": false,
+              "bm25": 16.16855
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00991",
+          "papers": [
+            {
+              "pmid": "41402335",
+              "year": 2025,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 28.310997
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00887",
+          "papers": [
+            {
+              "pmid": "26689774",
+              "year": 2015,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 20.395824
+            }
+          ]
+        },
+        {
+          "drug": "drug:db06292",
+          "papers": [
+            {
+              "pmid": "41249612",
+              "year": 2025,
+              "signal": "pair",
+              "in_pool": false,
+              "bm25": 11.906139
+            }
+          ]
+        },
+        {
+          "drug": "drug:db08816",
+          "papers": [
+            {
+              "pmid": "41249612",
+              "year": 2025,
+              "signal": "pair",
+              "in_pool": false,
+              "bm25": 11.906139
+            }
+          ]
+        }
+      ],
+      "held": [
+        {
+          "drug": "drug:db00996",
+          "pmid": "41269467",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00396",
+          "pmid": "41324814",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db00230",
+          "pmid": "41402335",
+          "flag": "context"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db01080",
+          "pmid": "10160074"
+        },
+        {
+          "drug": "drug:db00624",
+          "pmid": "23225122"
+        },
+        {
+          "drug": "drug:db00783",
+          "pmid": "23225122"
+        },
+        {
+          "drug": "drug:db00145",
+          "pmid": "23157605"
+        },
+        {
+          "drug": "drug:db01202",
+          "pmid": "18848469"
+        },
+        {
+          "drug": "drug:db00349",
+          "pmid": "25510386"
+        },
+        {
+          "drug": "drug:db09118",
+          "pmid": "25510386"
+        },
+        {
+          "drug": "drug:db00586",
+          "pmid": "34836868"
+        },
+        {
+          "drug": "drug:db01085",
+          "pmid": "34836868"
+        },
+        {
+          "drug": "drug:db00313",
+          "pmid": "15621922"
+        }
+      ]
+    },
+    {
+      "id": "disease:huntington",
+      "name": "Huntington Disease",
+      "intent_papers": 17,
+      "skipped": {
+        "ingredient": 3
+      },
+      "results": [
+        {
+          "drug": "drug:db00734",
+          "papers": [
+            {
+              "pmid": "40748431",
+              "year": 2025,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 33.894696
+            }
+          ]
+        },
+        {
+          "drug": "drug:db05259",
+          "papers": [
+            {
+              "pmid": "25300334",
+              "year": 2014,
+              "signal": "pair",
+              "in_pool": false,
+              "bm25": 21.194366
+            }
+          ]
+        }
+      ],
+      "held": [
+        {
+          "drug": "drug:db00845",
+          "pmid": "38701619",
+          "flag": "context"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db01235",
+          "pmid": "10644798"
+        },
+        {
+          "drug": "drug:db00640",
+          "pmid": "15474886"
+        },
+        {
+          "drug": "drug:db00334",
+          "pmid": "15608976"
+        },
+        {
+          "drug": "drug:db00829",
+          "pmid": "18621402"
+        },
+        {
+          "drug": "drug:db00435",
+          "pmid": "15197710"
+        },
+        {
+          "drug": "drug:db00734",
+          "pmid": "33492012"
+        },
+        {
+          "drug": "drug:db01267",
+          "pmid": "33492012"
+        },
+        {
+          "drug": "drug:db00740",
+          "pmid": "17702031"
+        },
+        {
+          "drug": "drug:db00502",
+          "pmid": "8591802"
+        },
+        {
+          "drug": "drug:db00915",
+          "pmid": "15178736"
+        }
+      ]
+    },
+    {
+      "id": "disease:stroke",
+      "name": "Stroke",
+      "intent_papers": 8,
+      "skipped": {
+        "ingredient": 4
+      },
+      "results": [
+        {
+          "drug": "drug:db00207",
+          "papers": [
+            {
+              "pmid": "26657075",
+              "year": 2015,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 29.413375
+            },
+            {
+              "pmid": "27663279",
+              "year": 2016,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 9.445014
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00307",
+          "papers": [
+            {
+              "pmid": "26657075",
+              "year": 2015,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 29.413375
+            },
+            {
+              "pmid": "26546745",
+              "year": 2015,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 10.085831
+            }
+          ]
+        }
+      ],
+      "held": [],
+      "baseline": [
+        {
+          "drug": "drug:db00158",
+          "pmid": "34975137"
+        },
+        {
+          "drug": "drug:db06605",
+          "pmid": "36475939"
+        },
+        {
+          "drug": "drug:db00819",
+          "pmid": "14641504"
+        },
+        {
+          "drug": "drug:db01166",
+          "pmid": "19927175"
+        },
+        {
+          "drug": "drug:db09302",
+          "pmid": "31707788"
+        },
+        {
+          "drug": "drug:db00975",
+          "pmid": "22145656"
+        },
+        {
+          "drug": "drug:db00808",
+          "pmid": "12958329"
+        },
+        {
+          "drug": "drug:db00437",
+          "pmid": "19916990"
+        },
+        {
+          "drug": "drug:db00783",
+          "pmid": "11680444"
+        },
+        {
+          "drug": "drug:db09303",
+          "pmid": "38063944"
+        }
+      ]
+    },
+    {
+      "id": "disease:migraine",
+      "name": "Migraine Disorders",
+      "intent_papers": 11,
+      "skipped": {
+        "ingredient": 2
+      },
+      "results": [],
+      "held": [
+        {
+          "drug": "drug:db00273",
+          "pmid": "37814223",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db00313",
+          "pmid": "9270391",
+          "flag": "context"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db00230",
+          "pmid": "20464594"
+        },
+        {
+          "drug": "drug:db00273",
+          "pmid": "20464594"
+        },
+        {
+          "drug": "drug:db00555",
+          "pmid": "20464594"
+        },
+        {
+          "drug": "drug:db01238",
+          "pmid": "17578547"
+        },
+        {
+          "drug": "drug:db00669",
+          "pmid": "11318884"
+        },
+        {
+          "drug": "drug:db00904",
+          "pmid": "41506797"
+        },
+        {
+          "drug": "drug:db00435",
+          "pmid": "28984313"
+        },
+        {
+          "drug": "drug:db00996",
+          "pmid": "20442572"
+        },
+        {
+          "drug": "drug:db00788",
+          "pmid": "23759429"
+        },
+        {
+          "drug": "drug:db00067",
+          "pmid": "16700863"
+        }
+      ]
+    },
+    {
+      "id": "disease:sma",
+      "name": "Muscular Atrophy, Spinal",
+      "intent_papers": 8,
+      "skipped": {
+        "ingredient": 1
+      },
+      "results": [
+        {
+          "drug": "drug:db00740",
+          "papers": [
+            {
+              "pmid": "39514016",
+              "year": 2024,
+              "signal": "sentence",
+              "in_pool": true,
+              "bm25": 61.980452
+            },
+            {
+              "pmid": "27490705",
+              "year": 2016,
+              "signal": "sentence",
+              "in_pool": true,
+              "bm25": 47.046865
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00860",
+          "papers": [
+            {
+              "pmid": "39514016",
+              "year": 2024,
+              "signal": "sentence",
+              "in_pool": true,
+              "bm25": 61.980452
+            },
+            {
+              "pmid": "37947217",
+              "year": 2024,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 44.58933
+            }
+          ]
+        },
+        {
+          "drug": "drug:db00313",
+          "papers": [
+            {
+              "pmid": "27490705",
+              "year": 2016,
+              "signal": "sentence",
+              "in_pool": true,
+              "bm25": 47.046865
+            },
+            {
+              "pmid": "28389270",
+              "year": 2017,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 42.839385
+            }
+          ]
+        },
+        {
+          "drug": "drug:db01005",
+          "papers": [
+            {
+              "pmid": "27490705",
+              "year": 2016,
+              "signal": "sentence",
+              "in_pool": true,
+              "bm25": 47.046865
+            }
+          ]
+        }
+      ],
+      "held": [
+        {
+          "drug": "drug:db00313",
+          "pmid": "41402453",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db06151",
+          "pmid": "41402453",
+          "flag": "unclear"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db00740",
+          "pmid": "39514016"
+        },
+        {
+          "drug": "drug:db00860",
+          "pmid": "39514016"
+        },
+        {
+          "drug": "drug:db00313",
+          "pmid": "16952456"
+        },
+        {
+          "drug": "drug:db00683",
+          "pmid": "36932845"
+        },
+        {
+          "drug": "drug:db00813",
+          "pmid": "36932845"
+        },
+        {
+          "drug": "drug:db00818",
+          "pmid": "36932845"
+        },
+        {
+          "drug": "drug:db01005",
+          "pmid": "27490705"
+        },
+        {
+          "drug": "drug:db00640",
+          "pmid": "26582176"
+        },
+        {
+          "drug": "drug:db00316",
+          "pmid": "38052667"
+        },
+        {
+          "drug": "drug:db00819",
+          "pmid": "37248913"
+        }
+      ]
+    },
+    {
+      "id": "disease:tbi",
+      "name": "Brain Injuries, Traumatic",
+      "intent_papers": 19,
+      "skipped": {
+        "ingredient": 8
+      },
+      "results": [
+        {
+          "drug": "drug:db00396",
+          "papers": [
+            {
+              "pmid": "29630902",
+              "year": 2018,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 48.495865
+            }
+          ]
+        },
+        {
+          "drug": "drug:db01599",
+          "papers": [
+            {
+              "pmid": "37263748",
+              "year": 2023,
+              "signal": "sentence",
+              "in_pool": false,
+              "bm25": 33.239477
+            }
+          ]
+        },
+        {
+          "drug": "drug:db01083",
+          "papers": [
+            {
+              "pmid": "41002434",
+              "year": 2025,
+              "signal": "pair",
+              "in_pool": true,
+              "bm25": 33.105659
+            }
+          ]
+        },
+        {
+          "drug": "drug:db08880",
+          "papers": [
+            {
+              "pmid": "30037655",
+              "year": 2018,
+              "signal": "pair",
+              "in_pool": true,
+              "bm25": 26.705959
+            }
+          ]
+        }
+      ],
+      "held": [
+        {
+          "drug": "drug:db00477",
+          "pmid": "29482641",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db02546",
+          "pmid": "29482641",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00435",
+          "pmid": "31671916",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00877",
+          "pmid": "31671916",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00396",
+          "pmid": "33089741",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db01016",
+          "pmid": "33089741",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db01202",
+          "pmid": "33089741",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00396",
+          "pmid": "37418975",
+          "flag": "unclear"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db00184",
+          "pmid": "37047198"
+        },
+        {
+          "drug": "drug:db00396",
+          "pmid": "37341031"
+        },
+        {
+          "drug": "drug:db00091",
+          "pmid": "37561274"
+        },
+        {
+          "drug": "drug:db00783",
+          "pmid": "33374952"
+        },
+        {
+          "drug": "drug:db09152",
+          "pmid": "34915062"
+        },
+        {
+          "drug": "drug:db01016",
+          "pmid": "33089741"
+        },
+        {
+          "drug": "drug:db01202",
+          "pmid": "33089741"
+        },
+        {
+          "drug": "drug:db00915",
+          "pmid": "34628396"
+        },
+        {
+          "drug": "drug:db01236",
+          "pmid": "32967238"
+        },
+        {
+          "drug": "drug:db00761",
+          "pmid": "37165479"
+        }
+      ]
+    },
+    {
+      "id": "disease:neuromyelitis-optica",
+      "name": "Neuromyelitis Optica",
+      "intent_papers": 6,
+      "skipped": {
+        "missing": 2,
+        "ingredient": 1
+      },
+      "results": [],
+      "held": [
+        {
+          "drug": "drug:db00073",
+          "pmid": "26597098",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00993",
+          "pmid": "26597098",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db01257",
+          "pmid": "26597098",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db06273",
+          "pmid": "26597098",
+          "flag": "unclear"
+        },
+        {
+          "drug": "drug:db00073",
+          "pmid": "35456972",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db00993",
+          "pmid": "35456972",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db01257",
+          "pmid": "35456972",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db06273",
+          "pmid": "35456972",
+          "flag": "context"
+        },
+        {
+          "drug": "drug:db00959",
+          "pmid": "40294019",
+          "flag": "unclear"
+        }
+      ],
+      "baseline": [
+        {
+          "drug": "drug:db00073",
+          "pmid": "26704780"
+        },
+        {
+          "drug": "drug:db00531",
+          "pmid": "18176991"
+        },
+        {
+          "drug": "drug:db00688",
+          "pmid": "18176991"
+        },
+        {
+          "drug": "drug:db00864",
+          "pmid": "18176991"
+        },
+        {
+          "drug": "drug:db06273",
+          "pmid": "22782533"
+        },
+        {
+          "drug": "drug:db00635",
+          "pmid": "18432545"
+        },
+        {
+          "drug": "drug:db00993",
+          "pmid": "18432545"
+        },
+        {
+          "drug": "drug:db00108",
+          "pmid": "21868485"
+        },
+        {
+          "drug": "drug:db00860",
+          "pmid": "19954473"
+        },
+        {
+          "drug": "drug:db00564",
+          "pmid": "22232353"
+        }
+      ]
+    },
+    {
+      "id": "disease:narcolepsy",
+      "name": "Narcolepsy",
+      "intent_papers": 2,
+      "skipped": {
+        "ingredient": 2,
+        "known": 1
+      },
+      "results": [],
+      "held": [],
+      "baseline": [
+        {
+          "drug": "drug:db00402",
+          "pmid": "39745471"
+        },
+        {
+          "drug": "drug:db00422",
+          "pmid": "31138389"
+        },
+        {
+          "drug": "drug:db00745",
+          "pmid": "31138389"
+        },
+        {
+          "drug": "drug:db09072",
+          "pmid": "33873103"
+        },
+        {
+          "drug": "drug:db00497",
+          "pmid": "37437491"
+        },
+        {
+          "drug": "drug:db00813",
+          "pmid": "37437491"
+        },
+        {
+          "drug": "drug:db00182",
+          "pmid": "16766052"
+        },
+        {
+          "drug": "drug:db06413",
+          "pmid": "28443381"
+        },
+        {
+          "drug": "drug:db00555",
+          "pmid": "30183203"
+        },
+        {
+          "drug": "drug:db00819",
+          "pmid": "26558298"
+        }
+      ]
+    }
+  ],
+  "drugs": {
+    "drug:db00060": {
+      "name": "Interferon beta-1a",
+      "bbb": null,
+      "uses": [
+        "Multiple Sclerosis, Relapsing-Remitting"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00067": {
+      "name": "Vasopressin",
+      "bbb": "negative",
+      "uses": [
+        "Bedwetting",
+        "Hemophilia A",
+        "von Willebrand Disease"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00068": {
+      "name": "Interferon beta-1b",
+      "bbb": null,
+      "uses": [
+        "Multiple Sclerosis, Relapsing-Remitting"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00073": {
+      "name": "Rituximab",
+      "bbb": null,
+      "uses": [
+        "Rheumatoid Arthritis",
+        "Lymphoma, Non-Hodgkin",
+        "Chronic Lymphocytic Leukemia"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00091": {
+      "name": "Cyclosporine",
+      "bbb": null,
+      "uses": [
+        "Dry Eye Syndromes",
+        "Rheumatoid Arthritis",
+        "Keratoconjunctivitis Sicca"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00108": {
+      "name": "Natalizumab",
+      "bbb": null,
+      "uses": [
+        "Crohn Disease",
+        "Multiple Sclerosis"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00145": {
+      "name": "Glycine",
+      "bbb": "positive",
+      "uses": [
+        "Coughing",
+        "Rhinitis",
+        "Rhinorrhea"
+      ],
+      "total": 6,
+      "infectious": false
+    },
+    "drug:db00158": {
+      "name": "Folic Acid",
+      "bbb": "positive",
+      "uses": [
+        "Mineral deficiency",
+        "Vitamin Deficiency",
+        "Folic Acid Deficiency"
+      ],
+      "total": 6,
+      "infectious": false
+    },
+    "drug:db00181": {
+      "name": "Baclofen",
+      "bbb": "negative",
+      "uses": [
+        "Muscle spasticity of spinal origin"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00182": {
+      "name": "Amphetamine",
+      "bbb": "positive",
+      "uses": [
+        "Obesity",
+        "Narcolepsy",
+        "Attention deficit hyperactivity disorder"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00184": {
+      "name": "Nicotine",
+      "bbb": "positive",
+      "uses": [
+        "Pellagra",
+        "Nicotine Dependence"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00190": {
+      "name": "Carbidopa",
+      "bbb": "negative",
+      "uses": [
+        "Parkinson Disease",
+        "Parkinsonian Disorders",
+        "Parkinson Disease, Postencephalitic"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00206": {
+      "name": "Reserpine",
+      "bbb": "positive",
+      "uses": [
+        "Psychotic Disorders",
+        "Hypertensive disease"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00207": {
+      "name": "Azithromycin",
+      "bbb": "negative",
+      "uses": [
+        "Pneumonia, Bacterial",
+        "Infective otitis media",
+        "Bacterial conjunctivitis"
+      ],
+      "total": 24,
+      "infectious": true
+    },
+    "drug:db00222": {
+      "name": "Glimepiride",
+      "bbb": "negative",
+      "uses": [
+        "Diabetes Mellitus, Non-Insulin-Dependent"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00230": {
+      "name": "Pregabalin",
+      "bbb": "positive",
+      "uses": [
+        "Fibromyalgia",
+        "Postherpetic neuralgia",
+        "Generalized Anxiety Disorder"
+      ],
+      "total": 4,
+      "infectious": false
+    },
+    "drug:db00242": {
+      "name": "Cladribine",
+      "bbb": "positive",
+      "uses": [
+        "Hairy Cell Leukemia"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00248": {
+      "name": "Cabergoline",
+      "bbb": "positive",
+      "uses": [
+        "Hyperprolactinemia"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00252": {
+      "name": "Phenytoin",
+      "bbb": "positive",
+      "uses": [
+        "Epilepsy",
+        "Status Epilepticus",
+        "Epilepsies, Partial"
+      ],
+      "total": 10,
+      "infectious": false
+    },
+    "drug:db00254": {
+      "name": "Doxycycline",
+      "bbb": "negative",
+      "uses": [
+        "Chlamydia Infections",
+        "Pneumonia, Bacterial",
+        "Bartonella Infections"
+      ],
+      "total": 47,
+      "infectious": true
+    },
+    "drug:db00260": {
+      "name": "Cycloserine",
+      "bbb": "positive",
+      "uses": [
+        "Acute tuberculosis",
+        "Tuberculosis, Pulmonary",
+        "Bacterial urinary infection"
+      ],
+      "total": 4,
+      "infectious": true
+    },
+    "drug:db00273": {
+      "name": "Topiramate",
+      "bbb": "positive",
+      "uses": [
+        "Tonic-Clonic Epilepsy",
+        "Lennox-Gastaut syndrome",
+        "Simple Partial Seizures"
+      ],
+      "total": 4,
+      "infectious": false
+    },
+    "drug:db00307": {
+      "name": "Bexarotene",
+      "bbb": "negative",
+      "uses": [
+        "Lymphoma, T-Cell, Cutaneous"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00313": {
+      "name": "Valproic Acid",
+      "bbb": "positive",
+      "uses": [
+        "Epilepsy",
+        "Absence Epilepsy",
+        "Bipolar affective disorder, current episode manic"
+      ],
+      "total": 4,
+      "infectious": false
+    },
+    "drug:db00316": {
+      "name": "Acetaminophen",
+      "bbb": null,
+      "uses": [
+        "Pain",
+        "Fever",
+        "Back Pain"
+      ],
+      "total": 13,
+      "infectious": false
+    },
+    "drug:db00317": {
+      "name": "Gefitinib",
+      "bbb": "positive",
+      "uses": [
+        "Non-Small Cell Lung Carcinoma",
+        "Epidermal growth factor receptor positive non-small cell lung cancer"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00334": {
+      "name": "Olanzapine",
+      "bbb": "positive",
+      "uses": [
+        "Schizophrenia",
+        "Depression, Bipolar",
+        "Mixed bipolar I disorder"
+      ],
+      "total": 6,
+      "infectious": false
+    },
+    "drug:db00338": {
+      "name": "Omeprazole",
+      "bbb": "conflicting",
+      "uses": [
+        "Peptic Ulcer",
+        "Gastric ulcer",
+        "Duodenal Ulcer"
+      ],
+      "total": 7,
+      "infectious": false
+    },
+    "drug:db00349": {
+      "name": "Clobazam",
+      "bbb": "positive",
+      "uses": [
+        "Lennox-Gastaut syndrome"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00363": {
+      "name": "Clozapine",
+      "bbb": null,
+      "uses": [
+        "Treatment-resistant schizophrenia"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00367": {
+      "name": "Levonorgestrel",
+      "bbb": "negative",
+      "uses": [
+        "Hot flushes",
+        "Menorrhagia"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00393": {
+      "name": "Nimodipine",
+      "bbb": "positive",
+      "uses": [
+        "Subarachnoid Hemorrhage"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00396": {
+      "name": "Progesterone",
+      "bbb": "positive",
+      "uses": [
+        "Hot flushes",
+        "Metrorrhagia",
+        "Endometriosis"
+      ],
+      "total": 7,
+      "infectious": false
+    },
+    "drug:db00402": {
+      "name": "Eszopiclone",
+      "bbb": null,
+      "uses": [
+        "Sleeplessness"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00422": {
+      "name": "Methylphenidate",
+      "bbb": "positive",
+      "uses": [
+        "Narcolepsy",
+        "Attention deficit hyperactivity disorder"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00435": {
+      "name": "Nitric Oxide",
+      "bbb": null,
+      "uses": [
+        "Pulmonary Hypertension",
+        "Persistent Fetal Circulation Syndrome"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00437": {
+      "name": "Allopurinol",
+      "bbb": null,
+      "uses": [
+        "Gout",
+        "Hyperuricemia",
+        "Arthritis, Gouty"
+      ],
+      "total": 5,
+      "infectious": false
+    },
+    "drug:db00477": {
+      "name": "Chlorpromazine",
+      "bbb": "positive",
+      "uses": [
+        "Schizophrenia",
+        "Intractable hiccups",
+        "Nausea and vomiting"
+      ],
+      "total": 7,
+      "infectious": false
+    },
+    "drug:db00497": {
+      "name": "Oxycodone",
+      "bbb": "positive",
+      "uses": [
+        "Severe pain",
+        "Acute postoperative pain"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00501": {
+      "name": "Cimetidine",
+      "bbb": "negative",
+      "uses": [
+        "Dyspepsia",
+        "Heartburn",
+        "Gastric ulcer"
+      ],
+      "total": 9,
+      "infectious": false
+    },
+    "drug:db00502": {
+      "name": "Haloperidol",
+      "bbb": "positive",
+      "uses": [
+        "Schizophrenia",
+        "Psychotic Disorders",
+        "Chronic schizophrenia"
+      ],
+      "total": 4,
+      "infectious": false
+    },
+    "drug:db00531": {
+      "name": "Cyclophosphamide",
+      "bbb": "negative",
+      "uses": [
+        "Lymphoma",
+        "Neuroblastoma",
+        "Retinoblastoma"
+      ],
+      "total": 5,
+      "infectious": false
+    },
+    "drug:db00543": {
+      "name": "Amoxapine",
+      "bbb": "positive",
+      "uses": [
+        "Depressive disorder"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00544": {
+      "name": "Fluorouracil",
+      "bbb": null,
+      "uses": [
+        "Actinic keratosis",
+        "Malignant tumor of colon",
+        "Carcinoma breast stage IV"
+      ],
+      "total": 7,
+      "infectious": false
+    },
+    "drug:db00555": {
+      "name": "Lamotrigine",
+      "bbb": "positive",
+      "uses": [
+        "Epilepsy",
+        "Lennox-Gastaut syndrome",
+        "Simple Partial Seizures"
+      ],
+      "total": 6,
+      "infectious": false
+    },
+    "drug:db00564": {
+      "name": "Carbamazepine",
+      "bbb": "positive",
+      "uses": [
+        "Epilepsy",
+        "mixed; epileptic",
+        "Epilepsies, Partial"
+      ],
+      "total": 13,
+      "infectious": false
+    },
+    "drug:db00586": {
+      "name": "Diclofenac",
+      "bbb": "negative",
+      "uses": [
+        "Pain",
+        "Dysmenorrhea",
+        "Actinic keratosis"
+      ],
+      "total": 8,
+      "infectious": false
+    },
+    "drug:db00624": {
+      "name": "Testosterone",
+      "bbb": "positive",
+      "uses": [
+        "Hot flushes",
+        "Cryptorchidism",
+        "Delayed Puberty"
+      ],
+      "total": 10,
+      "infectious": false
+    },
+    "drug:db00627": {
+      "name": "Niacin",
+      "bbb": "negative",
+      "uses": [
+        "Hyperlipidemia",
+        "Vitamin Deficiency",
+        "Hypercholesterolemia"
+      ],
+      "total": 6,
+      "infectious": false
+    },
+    "drug:db00635": {
+      "name": "Prednisone",
+      "bbb": "conflicting",
+      "uses": [
+        "Asthma",
+        "Pemphigus",
+        "Psoriasis"
+      ],
+      "total": 48,
+      "infectious": false
+    },
+    "drug:db00640": {
+      "name": "Adenosine",
+      "bbb": null,
+      "uses": [
+        "Pulmonary Cystic Fibrosis",
+        "Paroxysmal supraventricular tachycardia"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00641": {
+      "name": "Simvastatin",
+      "bbb": "positive",
+      "uses": [
+        "Arteriosclerosis",
+        "Hypercholesterolemia",
+        "Hypertriglyceridemia"
+      ],
+      "total": 9,
+      "infectious": false
+    },
+    "drug:db00669": {
+      "name": "Sumatriptan",
+      "bbb": "positive",
+      "uses": [
+        "Cluster Headache",
+        "Migraine Disorders"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00683": {
+      "name": "Midazolam",
+      "bbb": "positive",
+      "uses": [
+        "Anxiety",
+        "Agitation"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00688": {
+      "name": "Mycophenolate mofetil",
+      "bbb": "negative",
+      "uses": [],
+      "total": 0,
+      "infectious": false
+    },
+    "drug:db00734": {
+      "name": "Risperidone",
+      "bbb": "positive",
+      "uses": [
+        "Schizophrenia",
+        "Autistic Disorder",
+        "Mixed bipolar I disorder"
+      ],
+      "total": 5,
+      "infectious": false
+    },
+    "drug:db00740": {
+      "name": "Riluzole",
+      "bbb": "positive",
+      "uses": [
+        "Amyotrophic Lateral Sclerosis"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00745": {
+      "name": "Modafinil",
+      "bbb": "positive",
+      "uses": [
+        "Narcolepsy"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00747": {
+      "name": "Scopolamine",
+      "bbb": "conflicting",
+      "uses": [
+        "Uveitis",
+        "Coughing",
+        "Mydriasis"
+      ],
+      "total": 14,
+      "infectious": false
+    },
+    "drug:db00761": {
+      "name": "Potassium Chloride",
+      "bbb": null,
+      "uses": [
+        "Hypokalemia",
+        "Constipation",
+        "Incomplete passage of stool"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00776": {
+      "name": "Oxcarbazepine",
+      "bbb": "positive",
+      "uses": [
+        "Epilepsies, Partial",
+        "Simple Partial Seizures",
+        "Epilepsy characterized by intractable complex partial seizures"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00783": {
+      "name": "Estradiol",
+      "bbb": "conflicting",
+      "uses": [
+        "Hot flushes",
+        "Acne Vulgaris",
+        "Atrophy of vulva"
+      ],
+      "total": 9,
+      "infectious": false
+    },
+    "drug:db00788": {
+      "name": "Naproxen",
+      "bbb": "positive",
+      "uses": [
+        "Gout",
+        "Pain",
+        "Fever"
+      ],
+      "total": 16,
+      "infectious": false
+    },
+    "drug:db00794": {
+      "name": "Primidone",
+      "bbb": "positive",
+      "uses": [
+        "Epilepsy",
+        "Epilepsies, Partial",
+        "Tonic-Clonic Epilepsy"
+      ],
+      "total": 8,
+      "infectious": false
+    },
+    "drug:db00808": {
+      "name": "Indapamide",
+      "bbb": "negative",
+      "uses": [
+        "Edema",
+        "Hypertensive disease"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00811": {
+      "name": "Ribavirin",
+      "bbb": "conflicting",
+      "uses": [
+        "Hepatitis C, Chronic",
+        "Respiratory Syncytial Virus Infections"
+      ],
+      "total": 2,
+      "infectious": true
+    },
+    "drug:db00813": {
+      "name": "Fentanyl",
+      "bbb": "positive",
+      "uses": [
+        "Pain",
+        "Acute postoperative pain"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00818": {
+      "name": "Propofol",
+      "bbb": "positive",
+      "uses": [],
+      "total": 0,
+      "infectious": false
+    },
+    "drug:db00819": {
+      "name": "Acetazolamide",
+      "bbb": "positive",
+      "uses": [
+        "Edema",
+        "Absence Epilepsy",
+        "Peripheral edema"
+      ],
+      "total": 8,
+      "infectious": false
+    },
+    "drug:db00829": {
+      "name": "Diazepam",
+      "bbb": "positive",
+      "uses": [
+        "Anxiety",
+        "Tetanus",
+        "Muscle Spasticity"
+      ],
+      "total": 6,
+      "infectious": false
+    },
+    "drug:db00845": {
+      "name": "Clofazimine",
+      "bbb": "negative",
+      "uses": [
+        "Leprosy",
+        "Leprosy, Multibacillary",
+        "Pyoderma Gangrenosum"
+      ],
+      "total": 5,
+      "infectious": true
+    },
+    "drug:db00860": {
+      "name": "Prednisolone",
+      "bbb": "conflicting",
+      "uses": [
+        "Bacterial keratitis",
+        "Infective blepharitis",
+        "Tuberculosis, Miliary"
+      ],
+      "total": 95,
+      "infectious": true
+    },
+    "drug:db00864": {
+      "name": "Tacrolimus",
+      "bbb": "negative",
+      "uses": [
+        "Liver transplant rejection",
+        "Renal transplant rejection",
+        "Transplanted organ rejection"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00877": {
+      "name": "Sirolimus",
+      "bbb": "conflicting",
+      "uses": [
+        "Renal Cell Carcinoma",
+        "Pulmonary lymphangioleiomyomatosis",
+        "Malignant lymphoma, lymphocytic, intermediate differentiation, diffuse"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00887": {
+      "name": "Bumetanide",
+      "bbb": "negative",
+      "uses": [
+        "Edema",
+        "Renal disease with edema NOS"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00904": {
+      "name": "Ondansetron",
+      "bbb": "positive",
+      "uses": [
+        "Chemotherapy-induced nausea and vomiting"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00915": {
+      "name": "Amantadine",
+      "bbb": "positive",
+      "uses": [
+        "Influenza due to Influenza A virus",
+        "Parkinson Disease",
+        "Parkinsonian Disorders"
+      ],
+      "total": 5,
+      "infectious": true
+    },
+    "drug:db00958": {
+      "name": "Carboplatin",
+      "bbb": null,
+      "uses": [
+        "Malignant neoplasm of ovary"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00959": {
+      "name": "Methylprednisolone",
+      "bbb": "conflicting",
+      "uses": [
+        "Tuberculosis, Miliary",
+        "Asthma",
+        "Bursitis"
+      ],
+      "total": 70,
+      "infectious": true
+    },
+    "drug:db00973": {
+      "name": "Ezetimibe",
+      "bbb": null,
+      "uses": [
+        "Hyperlipidemia",
+        "Sitosterolemia",
+        "Hypercholesterolemia"
+      ],
+      "total": 6,
+      "infectious": false
+    },
+    "drug:db00975": {
+      "name": "Dipyridamole",
+      "bbb": "positive",
+      "uses": [
+        "Atrial Fibrillation",
+        "Chronic heart failure",
+        "Platelet aggregation inhibition"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db00989": {
+      "name": "Rivastigmine",
+      "bbb": "positive",
+      "uses": [
+        "Alzheimer's Disease",
+        "Dementia associated with Parkinson's Disease"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00991": {
+      "name": "Oxaprozin",
+      "bbb": "negative",
+      "uses": [
+        "Rheumatoid Arthritis",
+        "Degenerative polyarthritis"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db00993": {
+      "name": "Azathioprine",
+      "bbb": "negative",
+      "uses": [
+        "Rheumatoid Arthritis"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00995": {
+      "name": "Auranofin",
+      "bbb": null,
+      "uses": [
+        "Rheumatoid Arthritis"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db00996": {
+      "name": "Gabapentin",
+      "bbb": "positive",
+      "uses": [
+        "Postherpetic neuralgia",
+        "Restless Legs Syndrome"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db01005": {
+      "name": "Hydroxyurea",
+      "bbb": null,
+      "uses": [
+        "melanoma",
+        "Anemia, Sickle Cell",
+        "Cancer of Head and Neck"
+      ],
+      "total": 6,
+      "infectious": false
+    },
+    "drug:db01016": {
+      "name": "Glyburide",
+      "bbb": null,
+      "uses": [
+        "Diabetes Mellitus, Non-Insulin-Dependent"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db01025": {
+      "name": "Amlexanox",
+      "bbb": "negative",
+      "uses": [
+        "Aphthous Stomatitis"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db01037": {
+      "name": "Selegiline",
+      "bbb": "positive",
+      "uses": [
+        "Parkinson Disease",
+        "Major Depressive Disorder"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db01050": {
+      "name": "Ibuprofen",
+      "bbb": "positive",
+      "uses": [
+        "Pain",
+        "Fever",
+        "Severe pain"
+      ],
+      "total": 10,
+      "infectious": false
+    },
+    "drug:db01068": {
+      "name": "Clonazepam",
+      "bbb": "positive",
+      "uses": [
+        "Panic Disorder",
+        "Absence Epilepsy",
+        "Epilepsies, Myoclonic"
+      ],
+      "total": 5,
+      "infectious": false
+    },
+    "drug:db01080": {
+      "name": "Vigabatrin",
+      "bbb": "positive",
+      "uses": [
+        "West Syndrome",
+        "Epilepsy characterized by intractable complex partial seizures"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db01083": {
+      "name": "Orlistat",
+      "bbb": "negative",
+      "uses": [
+        "Obesity"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db01085": {
+      "name": "Pilocarpine",
+      "bbb": "negative",
+      "uses": [
+        "Xerostomia",
+        "Ocular Hypertension",
+        "Glaucoma, Open-Angle"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db01097": {
+      "name": "Leflunomide",
+      "bbb": "negative",
+      "uses": [
+        "Arthritis, Psoriatic",
+        "Rheumatoid Arthritis"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db01100": {
+      "name": "Pimozide",
+      "bbb": "positive",
+      "uses": [
+        "Gilles de la Tourette syndrome"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db01119": {
+      "name": "Diazoxide",
+      "bbb": "negative",
+      "uses": [
+        "insulinoma",
+        "Hyperinsulinism",
+        "Nesidioblastosis"
+      ],
+      "total": 5,
+      "infectious": false
+    },
+    "drug:db01166": {
+      "name": "Cilostazol",
+      "bbb": "negative",
+      "uses": [
+        "Intermittent Claudication"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db01197": {
+      "name": "Captopril",
+      "bbb": "negative",
+      "uses": [
+        "Diabetic Nephropathy",
+        "Hypertensive disease",
+        "Chronic heart failure"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db01202": {
+      "name": "Levetiracetam",
+      "bbb": "positive",
+      "uses": [
+        "Simple Partial Seizures",
+        "Epilepsy characterized by intractable complex partial seizures"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db01234": {
+      "name": "Dexamethasone",
+      "bbb": "conflicting",
+      "uses": [
+        "Bacterial keratitis",
+        "Infective blepharitis",
+        "Tuberculosis, Miliary"
+      ],
+      "total": 87,
+      "infectious": true
+    },
+    "drug:db01235": {
+      "name": "Levodopa",
+      "bbb": "conflicting",
+      "uses": [
+        "Parkinson Disease",
+        "Parkinsonian Disorders",
+        "Parkinson Disease, Postencephalitic"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db01236": {
+      "name": "Sevoflurane",
+      "bbb": "conflicting",
+      "uses": [],
+      "total": 0,
+      "infectious": false
+    },
+    "drug:db01238": {
+      "name": "Aripiprazole",
+      "bbb": null,
+      "uses": [
+        "Schizophrenia",
+        "Autistic Disorder",
+        "Mixed bipolar I disorder"
+      ],
+      "total": 5,
+      "infectious": false
+    },
+    "drug:db01241": {
+      "name": "Gemfibrozil",
+      "bbb": "negative",
+      "uses": [
+        "Hypertriglyceridemia"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db01257": {
+      "name": "Eculizumab",
+      "bbb": null,
+      "uses": [
+        "Paroxysmal nocturnal hemoglobinuria",
+        "Congenital hemolytic uremic syndrome"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db01267": {
+      "name": "Paliperidone",
+      "bbb": "positive",
+      "uses": [
+        "Schizophrenia",
+        "Psychotic Disorders",
+        "Schizoaffective Disorder"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db01590": {
+      "name": "Everolimus",
+      "bbb": null,
+      "uses": [
+        "Breast Carcinoma",
+        "Tuberous Sclerosis",
+        "Renal Cell Carcinoma"
+      ],
+      "total": 5,
+      "infectious": false
+    },
+    "drug:db01599": {
+      "name": "Probucol",
+      "bbb": "negative",
+      "uses": [
+        "Hyperlipidemia",
+        "Hypercholesterolemia"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db02546": {
+      "name": "Vorinostat",
+      "bbb": null,
+      "uses": [
+        "Lymphoma, T-Cell, Cutaneous"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db04854": {
+      "name": "Febuxostat",
+      "bbb": "negative",
+      "uses": [
+        "Hyperuricemia"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db04868": {
+      "name": "Nilotinib",
+      "bbb": "negative",
+      "uses": [
+        "Leukemia, Myeloid, Chronic-Phase",
+        "Leukemia, Myeloid, Accelerated Phase",
+        "Philadelphia chromosome positive chronic myelogenous leukemia"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db04946": {
+      "name": "Iloperidone",
+      "bbb": "positive",
+      "uses": [
+        "Schizophrenia"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db05015": {
+      "name": "Belinostat",
+      "bbb": null,
+      "uses": [
+        "Peripheral T-Cell Lymphoma"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db05259": {
+      "name": "Glatiramer Acetate",
+      "bbb": null,
+      "uses": [
+        "Multiple Sclerosis"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db05271": {
+      "name": "Rotigotine",
+      "bbb": null,
+      "uses": [
+        "Parkinson Disease",
+        "Restless Legs Syndrome"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db06151": {
+      "name": "Acetylcysteine",
+      "bbb": "negative",
+      "uses": [
+        "Bronchitis",
+        "Amyloidosis",
+        "Bronchiectasis"
+      ],
+      "total": 5,
+      "infectious": false
+    },
+    "drug:db06273": {
+      "name": "Tocilizumab",
+      "bbb": null,
+      "uses": [
+        "Rheumatoid Arthritis",
+        "Angiolymphoid hyperplasia"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db06292": {
+      "name": "Dapagliflozin",
+      "bbb": null,
+      "uses": [
+        "Diabetes Mellitus, Non-Insulin-Dependent"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db06413": {
+      "name": "Armodafinil",
+      "bbb": "positive",
+      "uses": [
+        "Narcolepsy"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db06605": {
+      "name": "Apixaban",
+      "bbb": "negative",
+      "uses": [
+        "Arterial embolus and thrombosis"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db06655": {
+      "name": "Liraglutide",
+      "bbb": null,
+      "uses": [
+        "Diabetes Mellitus, Non-Insulin-Dependent"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db06819": {
+      "name": "Sodium phenylbutyrate",
+      "bbb": null,
+      "uses": [
+        "Citrullinemia",
+        "Urea Cycle Disorders, Inborn",
+        "Carbamoyl-Phosphate Synthase I Deficiency Disease"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db08816": {
+      "name": "Ticagrelor",
+      "bbb": "negative",
+      "uses": [
+        "Acute Coronary Syndrome",
+        "Peripheral Vascular Diseases"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db08880": {
+      "name": "Teriflunomide",
+      "bbb": null,
+      "uses": [
+        "Multiple Sclerosis",
+        "Arthritis, Psoriatic",
+        "Rheumatoid Arthritis"
+      ],
+      "total": 3,
+      "infectious": false
+    },
+    "drug:db08896": {
+      "name": "Regorafenib",
+      "bbb": "negative",
+      "uses": [
+        "Gastrointestinal Stromal Tumors",
+        "Metastasis from malignant tumor of colon"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db08908": {
+      "name": "Dimethyl fumarate",
+      "bbb": null,
+      "uses": [
+        "Multiple Sclerosis, Relapsing-Remitting"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db09037": {
+      "name": "Pembrolizumab",
+      "bbb": null,
+      "uses": [
+        "Non-Small Cell Lung Carcinoma",
+        "Malignant melanoma, metastatic"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db09072": {
+      "name": "Sodium oxybate",
+      "bbb": null,
+      "uses": [
+        "Narcolepsy",
+        "Narcolepsy-Cataplexy Syndrome"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db09118": {
+      "name": "Stiripentol",
+      "bbb": "positive",
+      "uses": [
+        "Epilepsies, Myoclonic",
+        "Infantile Severe Myoclonic Epilepsy"
+      ],
+      "total": 2,
+      "infectious": false
+    },
+    "drug:db09152": {
+      "name": "Nitrogen",
+      "bbb": "positive",
+      "uses": [
+        "Persistent Fetal Circulation Syndrome"
+      ],
+      "total": 1,
+      "infectious": false
+    },
+    "drug:db09302": {
+      "name": "Alirocumab",
+      "bbb": null,
+      "uses": [
+        "Atherosclerosis",
+        "Complex dyslipidemia",
+        "Hypercholesterolemia"
+      ],
+      "total": 4,
+      "infectious": false
+    },
+    "drug:db09303": {
+      "name": "Evolocumab",
+      "bbb": null,
+      "uses": [
+        "Complex dyslipidemia",
+        "Hypercholesterolemia",
+        "Familial hypercholesterolemia - homozygous"
+      ],
+      "total": 4,
+      "infectious": false
+    }
+  },
+  "influenza_flags": [
+    {
+      "id": "drug:db00201",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00207",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00218",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00274",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00303",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00316",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00318",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00319",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00355",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00366",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00388",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00397",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00405",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00415",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "pharyngitis due to Haemophilus influenzae"
+      ]
+    },
+    {
+      "id": "drug:db00438",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00456",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00493",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus influenzae type b infection",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00514",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00535",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00537",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00560",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00618",
+      "uses": [
+        "pharyngitis due to Haemophilus influenzae"
+      ]
+    },
+    {
+      "id": "drug:db00685",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00766",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00833",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00835",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00852",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00874",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00936",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00945",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db00948",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db00976",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01044",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01050",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db01059",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01060",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia",
+        "pharyngitis due to Haemophilus influenzae"
+      ]
+    },
+    {
+      "id": "drug:db01061",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01066",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01082",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01112",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01114",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db01137",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01139",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01155",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01165",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01208",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01211",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01212",
+      "uses": [
+        "Haemophilus influenzae pneumonia",
+        "Haemophilus influenzae type b infection",
+        "Haemophilus parainfluenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01326",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01328",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01330",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01331",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01332",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01333",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01364",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db01416",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01597",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01598",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01602",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01606",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01607",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db01620",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    },
+    {
+      "id": "drug:db06590",
+      "uses": [
+        "Haemophilus influenzae pneumonia"
+      ]
+    },
+    {
+      "id": "drug:db06691",
+      "uses": [
+        "Influenza-like symptoms"
+      ]
+    }
+  ],
+  "implementation": "652ea991e5b652f4487a9fc849dffdc8013f1de4432a6bb5ab20e68f7220efdd",
+  "version": "20a75b6b0333fb7976ad887b0a5a339af6c914d052002630d84bb14b6d4de158"
+}
