@@ -64,14 +64,18 @@ def drug_key(db):
 
 SALT_TOKENS = frozenset(
     """
-    acetate anhydrous arginine baclofen benzoate besylate bicarbonate bitartrate
+    acetate adipate anhydrous arginine aspartate baclofen benzoate besilate
+    besylate bicarbonate bitartrate
     bromide calcium carbonate chloride citrate diethanolamine dihydrate
     dihydrochloride dipotassium disodium edisylate embonate esylate fumarate
     gluconate hemihydrate hyclate hydrobromide hydrochloride iodide isethionate
-    lactate lysine magnesium maleate meglumine mesylate monohydrate napsylate
+    camsylate decanoate edetate enanthate estolate gluceptate hippurate
+    lactate lactobionate laurate lysine magnesium malate maleate mandelate
+    meglumine mesilate mesylate monohydrate napadisylate napsylate nicotinate
     nitrate olamine oxalate palmitate pamoate phosphate potassium propionate
-    salicylate sodium stearate succinate sulfate sulphate tartrate tosylate
-    trihydrate tromethamine valerate
+    pantothenate salicylate sebacate sodium stearate subacetate succinate
+    sulfate sulphate tannate tartrate teoclate tosilate tosylate
+    trifluoroacetate trihydrate tromethamine undecanoate valerate xinafoate
     """.split()
 )
 
