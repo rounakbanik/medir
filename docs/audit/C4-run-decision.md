@@ -1,6 +1,33 @@
 # C4 · The run used for the report, site and recording
 
-## Identifiers of the current run
+## Decision
+
+**Option A. The submission ships `neuro-v1` unchanged.**
+
+| Field | Value |
+|---|---|
+| Chosen run | `neuro-v1` |
+| Decided | 2026-12-20 |
+| Status | Recorded by Vaishnavi; to be confirmed by the whole team |
+
+The salt-eligibility fix is **not** merged before submission. It stays open as
+pull request `fix/salt-eligibility-and-full-corpus`, documented as known work.
+
+### Why not a rebuild
+
+Rebuilding requires the private collection inputs, a full re-evaluation, and
+regeneration of every table, figure, site export, ZIP and demo. There is not
+enough time before the deadline to do that and rewrite the affected numbers.
+A partial rebuild would be worse than none.
+
+### Why the fix must not merge yet
+
+C5 asks a second reader to reproduce a result from a clean copy of the code
+ZIP. If the fix merges while the report carries `neuro-v1` numbers, the code
+and the shipped run no longer correspond, and that reproduction will fail.
+Merge after submission.
+
+## Identifiers of the shipped run
 
 | Field | Value |
 |---|---|
@@ -14,10 +41,10 @@
 | BBB weight | 0.15 |
 | RRF k | 60 · candidate depth 200 |
 
-## What the salt fix changes, measured
+Every number in the report, every figure, the site, the ZIP and the demo must
+come from this run and no other.
 
-This is the decision. It is not a question of tidiness: the fix moves the
-numbers.
+## The limitation this decision accepts
 
 | Quantity | Value |
 |---|---|
@@ -25,18 +52,15 @@ numbers.
 | Pairs whose drug matched Drugs@FDA exactly | 84 |
 | Pairs whose drug had **unknown** approval | 55 |
 | Of those, resolved by the salt rule | 36 |
-| **Relevant pairs whose drug is currently ineligible** | **27 of 106** |
+| **Relevant pairs whose drug is ineligible, so unreachable** | **27 of 106** |
 
-An ineligible drug is excluded from `candidate_ids`, so it cannot be returned
-by any query. **27 of 106 relevant pairs, 25 percent, therefore have a
-positive the system is structurally unable to retrieve.** Recall@k in the
-current results is computed against positives that were never reachable, so
-the reported figures understate the system by an unknown but non-trivial
-margin.
+An ineligible drug is excluded from `candidate_ids` and cannot be returned by
+any query. **27 of 106 relevant pairs, 25 percent, have a positive the system
+is structurally unable to retrieve.** Recall@k is therefore computed against
+positives that were never reachable, and the reported figures understate the
+system.
 
-Relevant pairs made reachable, by disease:
-
-| Disease | Newly reachable relevant pairs |
+| Disease | Unreachable relevant pairs |
 |---|---|
 | parkinson | 9 |
 | migraine | 9 |
@@ -45,51 +69,21 @@ Relevant pairs made reachable, by disease:
 | multiple_sclerosis | 2 |
 | narcolepsy | 1 |
 
-Alzheimer disease gains reachable positives, and abacavir becomes returnable
-at all, which is what makes the anchor case study possible.
+Abacavir is among the ineligible drugs, which is why the anchor case study
+cannot run on this run and is reported as a diagnosed negative result.
 
-## The two options
+### Required wording in the report
 
-**Option A, ship `neuro-v1` unchanged.** Report the salt defect as a
-documented limitation, citing `C2-salt-rule-note.md`. Every existing table,
-figure, site export, ZIP and demo stays valid and consistent. Zero rebuild
-cost. The cost is shipping metrics computed with 25 percent of positives
-unreachable, and an anchor case study that cannot run.
+Results must be described as a **lower bound**, not as the system's
+performance. The cause is identified in `C2-salt-rule-note.md`: the Drugs@FDA
+ingredient join matched on exact name only, so a drug recorded by DrugBank as
+a base and by the FDA as a salt was dropped. 34 of 52 in-scope exclusions are
+resolved by the fix held in the open pull request.
 
-**Option B, merge the fix and rebuild under a fresh name.** Requires the
-collection inputs, a rebuild, a re-evaluation, and regeneration of **every**
-table, figure, site export, ZIP and demo. Nothing may be reused from
-`neuro-v1`: the candidate sets differ, so the two runs are not comparable
-even on the same queries.
+## After submission
 
-Never mix them. A table holding rows from both is invalid.
-
-> **DECISION (team, record here):** _______________
->
-> Chosen run name: _______________
->
-> Decided by: _______________  Date: _______________
-
-## Recommendation
-
-Option B **if and only if** the technical lead can rebuild and regenerate
-everything with time left to rewrite the affected numbers. The defect is
-large enough that shipping it knowingly is worse than a late night: a quarter
-of the positives cannot be retrieved.
-
-Option A is the honest fallback if the rebuild cannot be completed. It is
-defensible precisely because the defect is now measured, sourced and
-documented rather than unknown, and the report can state the figure above.
-
-What is not acceptable is a partial rebuild, or a report whose numbers come
-from one run and whose demo comes from another.
-
-## If Option B is chosen
-
-1. Technical lead rebuilds under a fresh run name against the collection
-   inputs.
-2. Record the new index and label hashes in the table above **before** any
-   number is written into the report.
+1. Merge `fix/salt-eligibility-and-full-corpus`.
+2. Rebuild under a fresh run name against the collection inputs.
 3. Regenerate tables, figures, site, ZIP and demo together, in one pass.
-4. Re-check the anchor case: abacavir should now be returnable.
-5. `neuro-v1` is retained unchanged as the fallback.
+4. Re-check the anchor case: abacavir should become returnable.
+5. Keep `neuro-v1` unchanged as the submitted artefact.
