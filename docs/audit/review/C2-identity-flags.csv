@@ -1,0 +1,13 @@
+drug_id,canonical_name,source_names,other_names,kind,evidence,decision,source
+DB00368,Norepinephrine,Droxidopa|Norepinephrine,Droxidopa,multi_drug_rows,1 other drug name(s) share this ID's rows,,
+DB00620,Triamcinolone,(missing)|Triamcinolone,,placeholder_only,only NA placeholders beside the canonical name,,
+DB00624,Testosterone,(missing)|Anastrozole|Clomifene|Estradiol|Methyltestosterone|Testosterone,Anastrozole|Clomifene|Estradiol|Methyltestosterone,multi_drug_rows,4 other drug name(s) share this ID's rows,,
+DB00741,Hydrocortisone,(missing)|Budesonide|Cytarabine|Hydrocortisone,Budesonide|Cytarabine,multi_drug_rows,2 other drug name(s) share this ID's rows,,
+DB00860,Prednisolone,(missing)|Acetylcysteine|Dipyridamole|Doxorubicin|Fludarabine|Methylprednisolone|Panobinostat|Prednisolone|Sulfamethoxazole,Acetylcysteine|Dipyridamole|Doxorubicin|Fludarabine|Methylprednisolone|Panobinostat|Sulfamethoxazole,multi_drug_rows,7 other drug name(s) share this ID's rows,,
+DB00959,Methylprednisolone,(missing)|Dexamethasone|Levoleucovorin|Methylprednisolone|Trimetrexate,Dexamethasone|Levoleucovorin|Trimetrexate,multi_drug_rows,3 other drug name(s) share this ID's rows,,
+DB01073,(blank),(missing)|Fludarabine,Fludarabine,blank_entity_name,entity carries no name; must be resolved before use,,
+DB01204,Mitoxantrone,(missing)|Mitoxantrone,,placeholder_only,only NA placeholders beside the canonical name,,
+DB01234,Dexamethasone,(missing)|Dasatinib|Dexamethasone|Panobinostat|Vorinostat,Dasatinib|Panobinostat|Vorinostat,multi_drug_rows,3 other drug name(s) share this ID's rows,,
+DB01281,Abatacept,(missing)|Abatacept,,placeholder_only,only NA placeholders beside the canonical name,,
+DB06262,Droxidopa,(missing)|Droxidopa,,placeholder_only,only NA placeholders beside the canonical name,,
+DB06710,Methyltestosterone,(missing)|Methyltestosterone,,placeholder_only,only NA placeholders beside the canonical name,,

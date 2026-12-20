@@ -62,6 +62,45 @@ def drug_key(db):
     return "drug:" + db.lower()
 
 
+SALT_TOKENS = frozenset(
+    """
+    acetate adipate anhydrous arginine aspartate baclofen benzoate besilate
+    besylate bicarbonate bitartrate
+    bromide calcium carbonate chloride citrate diethanolamine dihydrate
+    dihydrochloride dipotassium disodium edisylate embonate esylate fumarate
+    gluconate hemihydrate hyclate hydrobromide hydrochloride iodide isethionate
+    camsylate decanoate edetate enanthate estolate gluceptate hippurate
+    lactate lactobionate laurate lysine magnesium malate maleate mandelate
+    meglumine mesilate mesylate monohydrate napadisylate napsylate nicotinate
+    nitrate olamine oxalate palmitate pamoate phosphate potassium propionate
+    pantothenate salicylate sebacate sodium stearate subacetate succinate
+    sulfate sulphate tannate tartrate teoclate tosilate tosylate
+    trifluoroacetate trihydrate tromethamine undecanoate valerate xinafoate
+    """.split()
+)
+
+
+def strip_salt(key):
+    """Remove trailing salt and hydrate tokens from a normalised ingredient name."""
+    tokens = key.split()
+    while len(tokens) > 1 and tokens[-1] in SALT_TOKENS:
+        tokens = tokens[:-1]
+    stripped = " ".join(tokens)
+    if stripped == key or len(stripped) < 4:
+        return ""
+    return stripped
+
+
+def salt_normalized_index(ingredients):
+    """Map each salt-stripped ingredient name to its FDA records."""
+    grouped = defaultdict(list)
+    for ingredient, records in ingredients.items():
+        base = strip_salt(ingredient)
+        if base and base not in ingredients:
+            grouped[base].extend(records)
+    return grouped
+
+
 def quarantine_name(value):
     return not value.strip() or value.strip().upper() == "NA"
 
@@ -220,6 +259,7 @@ def catalogue(drugs, labels, applications, raw, mappings, counts):
         ingredients[normalize(name)].append((name, application, since))
     if not ingredients:
         raise ValueError("Missing original single-ingredient FDA approval data")
+    salt_index = salt_normalized_index(ingredients)
     # The registry resolves typed IDs. The smaller matcher scans papers.
     # The audit records why each drug was or was not eligible to appear.
     registry, matcher, audit = Registry(), Registry(), {}
@@ -235,6 +275,11 @@ def catalogue(drugs, labels, applications, raw, mappings, counts):
         # A human override must still point at an ingredient present in the FDA file.
         lookup = normalize(review["ingredient"]) if review else key
         matches = ingredients.get(lookup, []) if key else []
+        salt_matched = False
+        if key and not matches and not review:
+            salt_matches = salt_index.get(key, [])
+            if salt_matches:
+                matches, salt_matched = salt_matches, True
         if review and not matches:
             raise ValueError(f"Unverified ingredient or unknown drug in review for {db}")
         dates = [d for _, _, d in matches if d]
@@ -243,6 +288,8 @@ def catalogue(drugs, labels, applications, raw, mappings, counts):
         if matches:
             identifiers["fda_application"] = sorted({app for _, app, _ in matches})
             sources.append("openfda:drugsfda")
+        if salt_matched:
+            sources.append("normalized:salt")
         if review:
             sources.append("reviewed:ingredient")
         entity = Entity(
@@ -263,7 +310,10 @@ def catalogue(drugs, labels, applications, raw, mappings, counts):
         candidates = [] if matches else possible_ingredients(key, ingredients)
         approval_match = "unknown"
         if matches:
-            approval_match = "reviewed" if review else "exact"
+            if review:
+                approval_match = "reviewed"
+            else:
+                approval_match = "salt_normalized" if salt_matched else "exact"
         audit[db] = dict(
             drug_id=db,
             name=name,
