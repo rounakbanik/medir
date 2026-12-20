@@ -134,11 +134,108 @@ together hold 2,349 tags. No reported result depends on them. This is
 recorded for completeness of the collection account, not because it changes
 a number.
 
+## Selection order, inclusion rules and tagging
+
+All three are implemented in `src/drug_repurpose_ir/team.py` and are
+reproducible from the repository.
+
+### Order of operations
+
+`read_collection()` then `link_collection()`, in this order:
+
+1. **Validate.** Exactly one JSONL per configured disease, or the build fails.
+   Every row's `query_disease_id` must equal its filename and `query_year`
+   must fall inside 1995-2025.
+2. **Merge by PMID before any exclusion.** A paper returned by two disease
+   searches, or in two query years, is kept once and retains every source
+   key. Two rows sharing a PMID but disagreeing on article fields raise an
+   error rather than being silently reconciled.
+3. **Enforce the cap.** Any (disease, query year) cell holding more than
+   `pubmed_per_disease` rows raises `Annual query cap exceeded`.
+4. **Screen** each merged record (rules below).
+5. **Tag** diseases, from the originating searches plus MeSH matches.
+6. **Match drug mentions** in title and abstract text.
+
+Merging before screening is why the exclusion counts are disjoint totals over
+distinct papers rather than over rows.
+
+### Inclusion rules
+
+`screen()` returns the **first** reason a paper is dropped, so every excluded
+paper is counted exactly once and the reasons sum to the total. The order is
+fixed:
+
+| Order | Rule | Dropped |
+|---|---|---|
+| 1 | `language != "eng"` | 3 |
+| 2 | Cleaned abstract shorter than 150 characters | 38 |
+| 3 | Publication type in the excluded set | 207 |
+| 4 | Article year outside 1995-2025 | 14 |
+| 5 | Abstract identical to one already kept | 6 |
+| - | Otherwise kept | 32,752 |
+
+Excluded publication types: Retracted Publication, Retraction of
+Publication, Published Erratum, Editorial, Comment, Letter.
+
+Because the first matching rule wins, a retracted non-English letter is
+counted once under `language`, not three times. The raw flag counts reported
+earlier (year mismatch 859, retracted 40, and so on) are overlapping
+diagnostics measured before screening and do not sum the same way.
+
+### Tagging
+
+A paper carries a disease tag from two sources:
+
+- **Query tags**, from the searches that returned it.
+- **MeSH extras**, added only when a heading matches the configured disease
+  on **both** name and descriptor UI:
+  `d.name in mesh and mesh[d.name] in d.identifiers["mesh"]`.
+
+Requiring both is what keeps cross-tagging conservative, and it is the exact
+mechanism behind the 125 papers added to Parkinson disease and the 176 added
+to Alzheimer disease.
+
+### Drug mentions
+
+Canonical drug names are matched in title and abstract text only. Repeated
+mentions of one drug in a paper count once.
+
+## Where the logs live
+
+These are build outputs, written to `data/processed/neuro/`. They are
+gitignored, so they are produced by the build rather than stored in the
+repository.
+
+| File | Contents |
+|---|---|
+| `collection.jsonl` | Per-PMID ledger: query keys, article year, journal, language, publication types, query tags, MeSH extras, disposition, and `duplicate_of` for suppressed duplicates. This is the original PMID list with full provenance. |
+| `annual.csv` | Every one of the 372 (disease, query year) cells with its row count. This is the year log, and it is where the seven blank cells are visible. |
+| `diseases.csv` | Per-disease raw, kept, added-by-MeSH and tagged counts. |
+| `drugs.csv` | Per-drug audit including approval match type and paper counts. |
+
+Regenerate them with `drugir build --config configs/neuro.yaml` against the
+collection inputs.
+
 ## Still outstanding
 
-The original queries, search dates, year logs, selection order, inclusion
-rules and original PMID list live in the private collection inputs.
+Two items cannot be recovered from the repository, because the corpus was
+built from **supplied annual exports** rather than by `drugir fetch`:
 
-> **Action for the data owner:** attach the collection log, or run
-> `scripts/check_blank_years.py` and record the result for each of the seven
-> cells as empty / failed / unknown.
+- The exact **PubMed query strings** used to produce those exports.
+  `configs/neuro.yaml` sets no `pubmed_extra_query`, so the repository's own
+  query form is `"<disease>"[MeSH Terms] AND hasabstract[text] AND
+  <year>:<year>[pdat]`, but whether the supplied exports used that form is
+  not recorded.
+- The **search dates**.
+
+Both matter for one open question only: whether the four unexplained blank
+cells were lost records or correct exclusions under a stricter query.
+
+> **Action for the data owner:** supply the query string and the search dates.
+> Everything else in this note is reproducible from the repository.
+
+## Filing
+
+This note belongs in the shared report folder as well as in the repository.
+Copy `docs/audit/C1-collection-note.md` there, or export it to the team's
+document format, so it sits alongside the rest of the collection record.
