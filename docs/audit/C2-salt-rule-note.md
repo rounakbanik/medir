@@ -1,5 +1,10 @@
 # C2 · When a salt counts for its parent drug
 
+> **Not in the shipped run.** This fix is held in the open pull request
+> `fix/salt-eligibility-and-full-corpus` and is deliberately **not** merged
+> before submission. The submitted run `neuro-v1` still carries the defect
+> described here. See `C4-run-decision.md`.
+
 ## The rule
 
 A trailing counterion, hydrate or ester token is stripped from a Drugs@FDA
