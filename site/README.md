@@ -1,8 +1,8 @@
 # Deploy the public explorer
 
-[Explorer](https://rounakbanik.github.io/medir/) · [Team tracker](https://rounakbanik.github.io/medir/tracker/) · [Edit team progress](https://github.com/rounakbanik/medir/edit/main/site/tracker/STATUS.md)
+[Explorer](https://rounakbanik.github.io/medir/) · [Research guide](https://rounakbanik.github.io/medir/tracker/)
 
-Both sites have their own URLs. The same workflow deploys them together. To update team progress, edit just your task lines in [STATUS.md](tracker/STATUS.md) and commit to main. Checkmarks on the website stay in your browser as drafts until you update that file. The review forms download decisions to your computer. Never put names, reasons or reviewer CSVs in the shared checklist.
+The same workflow deploys the explorer and research guide. Review decisions stay on the reviewer’s device.
 
 A push to `main` runs [the Pages workflow](../.github/workflows/pages.yml). It builds the site in a fresh directory, verifies the recorded study and checks the browser rankings before publishing. The previous deployment stays live if a check fails. Check [Actions](https://github.com/rounakbanik/medir/actions/workflows/pages.yml) for the latest run. [release.json](https://rounakbanik.github.io/medir/release.json) identifies the deployed commit and snapshot. Only the deploy job can write Pages. GitHub supplies its credentials.
 
@@ -24,7 +24,7 @@ Open http://127.0.0.1:8080/ and stop the server with Ctrl+C. You can serve the s
 
 - [The frontend](../src/drug_repurpose_ir/web/) is shared with FastAPI. The local server still uses its own live API. The Pages build adds a snapshot flag to the HTML, makes assets relative and replaces the API link with the benchmark replay.
 - [snapshot.mjs](snapshot.mjs) reads `snapshot/search.json`. The local [exporter](export.py) runs the actual three first-stage retrievers for each catalogue query. It stores the ranked papers that link the query to at least one target, including ineligible targets for diagnostics. The browser groups the matches, combines scores, applies eligibility and BBB rules, breaks ties and checks pairs. It never uses judgments for search. It links to PubMed for article text.
-- [tracker/](tracker/) contains the guide, styling and task definitions. [handoff.py](handoff.py) combines these with grouped indication summaries, public FDA references and PMID links. It builds the review pages from the shared templates in `scripts/`. The hosted pages never receive reviewer downloads or full paper text.
+- [tracker/](tracker/) contains the guide, styling and review forms. [handoff.py](handoff.py) combines these with grouped indication summaries, public FDA references and PMID links. It builds the review pages from the shared templates in `scripts/`. The hosted pages never receive reviewer downloads or full paper text.
 - [build.py](build.py) reads the pinned, previously verified neuro-v1 code ZIP. That archive is a frozen copy of the original evaluated code and compact results. Later site edits are in this repo. Only explicitly listed results and figures are extracted. [check.mjs](check.mjs) compares IDs and order against the saved rankings and exercises every query. No live model or data download runs on GitHub.
 
 ## Change the study deliberately

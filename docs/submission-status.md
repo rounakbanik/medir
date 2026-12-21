@@ -1,14 +1,12 @@
-# Final project tracking
+# Final project materials
 
 **Current handoff.** Start with [paper review](https://rounakbanik.github.io/medir/tracker/#evidence) before inspecting rankings. The new search screens papers for a specific change of use. We still need human judgments and confirmation of the infectious source mappings and target scope. See [the new method](repurposing.md), [data checks](https://rounakbanik.github.io/medir/tracker/#review) and [current code ZIP](../submission/DrugRePurposeIR-code.zip). The draft report and the earlier results below cover the original neuro-v1 baseline.
 
-[Team tracker and walkthrough](https://rounakbanik.github.io/medir/tracker/) · [Shared checklist](../site/tracker/STATUS.md) · [Hosted explorer](https://rounakbanik.github.io/medir/) · [Verified code ZIP](https://rounakbanik.github.io/medir/results/DrugRePurposeIR-code.zip)
+[Research guide](https://rounakbanik.github.io/medir/tracker/) · [Hosted explorer](https://rounakbanik.github.io/medir/) · [Verified code ZIP](https://rounakbanik.github.io/medir/results/DrugRePurposeIR-code.zip)
 
-On another laptop, start with the [first-time README](../README.md#first-time-here). The `delivery/` paths below are local working files and are omitted from Git. The tracker links to the public results and review forms. Keep all reviewer downloads private.
+On another laptop, start with the [first-time README](../README.md#first-time-here). The `delivery/` paths below are local working files and are omitted from Git. The guide links to the public results and review forms. Keep all reviewer downloads private.
 
-Initial estimate for December 18 is **45%** with four equally weighted components. Code is 85% and the frontend is 95%. Final report writing and video production start at 0%. The tracker counts the earlier draft, figures and silent clips as preparation and tracks submission separately. Use the interactive checklist for subsequent updates.
-
-[Canvas assignment](https://umich.instructure.com/courses/860821/assignments/3307406) · [Team task list](https://docs.google.com/document/d/1Ee3uFy_H1_jWXKCPY38NGMCixkSrJ95ISQECKiszqPg) · [Student report draft](https://docs.google.com/document/d/1-xZRn95rltWHt5rcykE2OEeaiClt0E9frKW9eW3SCTA) · [Full audit checklist](audit/README.md) · [Run instructions](neuro.md)
+[Canvas assignment](https://umich.instructure.com/courses/860821/assignments/3307406) · [Student report draft](https://docs.google.com/document/d/1-xZRn95rltWHt5rcykE2OEeaiClt0E9frKW9eW3SCTA) · [Full audit checklist](audit/README.md) · [Run instructions](neuro.md)
 
 **Due Monday, December 21, 2026, at 11:59 p.m. Eastern.** Canvas shows a group assignment. The available-until date of December 25 is later than the deadline. The handout excludes final-report late days. Suggested team targets are to flag known issues by December 20 at 6 p.m. Eastern and finish the group upload by December 21 at 8 p.m. Eastern. The PDF rubric totals 150 points while Canvas shows 100 possible points. Follow all rubric sections and leave the conversion to the instructors.
 

@@ -64,7 +64,6 @@ def build(output):
     shutil.copyfile(SNAPSHOT / "repurposing.json", output / "repurposing.json")
     html = (WEB / "index.html").read_text()
     html = replace_once(html, "<body>", f'<body data-snapshot="{version}">')
-    html = replace_once(html, "<!-- team-link -->", '<a href="./tracker/">Team tracker</a>')
     handoff(output, version, study, FIGURES, screen)
     html = replace_once(
         html,

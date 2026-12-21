@@ -56,7 +56,7 @@ assert.equal(api("/trace",{...migraine,feasibility:true}).position,4);
 assert.throws(()=>api("/search",{...migraine,query:"Missing name"}));
 console.log("Verified",checks,"rankings and searched",data.entities.length,"queries across three methods.");
 
-// Check the inputs that the two review pages and shared checklist embed at build time.
+// Check the inputs that the two review pages embed at build time.
 const payload = (name, id) => {
   const html = read("tracker/"+name+".html");
   for (const [,body] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
@@ -64,9 +64,9 @@ const payload = (name, id) => {
   }
   return JSON.parse(html.match(new RegExp('<script[^>]*id="'+id+'"[^>]*>(.*?)</script>'))[1]);
 };
-const tasks = payload("index","work");
-assert.equal(tasks.length,25);
-assert.equal(new Set(tasks.map(t => t.id)).size,tasks.length);
+assert.doesNotMatch(read("index.html"), /Team tracker|href="\.\/tracker\/"/i);
+assert.doesNotMatch(read("tracker/index.html"), /#tasks|id="work"|taskProgress|STATUS\.md/);
+assert.match(read("tracker/index.html"), /href="#evidence"/);
 const review = payload("Review","source");
 assert.equal(review.public, true);
 const rows = review["pair-review"];
@@ -88,7 +88,7 @@ const sample = payload("Papers","source");
 assert.equal(sample.papers.length,70);
 assert.equal(sample.sources,undefined);
 assert.ok(sample.papers.every(p=>!p.reviewer&&!p.relation&&!p.context&&!p.notes));
-console.log("Verified the team checklist, grouped review prompts and paper sample.");
+console.log("Verified tracker removal, grouped review prompts and paper sample.");
 
 // Only derived IDs, short indication strings, reasons and numbers may be public.
 const screenText = read("repurposing.json");

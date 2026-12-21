@@ -17,36 +17,6 @@ def embed(obj):
     return json.dumps(obj, separators=(",", ":")).replace("<", r"\u003c")
 
 
-def tasks():
-    rows = []
-    details = json.loads((SOURCE / "tasks.json").read_text())
-    status = (SOURCE / "STATUS.md").read_text()
-    for mark, code, title in re.findall(r"^- \[([ xX])\] ([CFVRS]\d+) (.+)$", status, re.M):
-        owner, weight, detail, href, link = details.pop(code)
-        if href.startswith("repo:"):
-            href = REPO + "/blob/main/" + href[5:]
-        if not href.startswith(("#", "../", "https://")):
-            raise ValueError(f"Unexpected task destination {href}")
-        rows.append(
-            dict(
-                id=code,
-                title=title,
-                owner=owner,
-                weight=weight,
-                detail=detail,
-                href=href,
-                linkText=link,
-                done=mark.lower() == "x",
-            )
-        )
-    if details:
-        raise ValueError(f"Check the task lines in STATUS.md for {list(details)}")
-    for category, expected in zip("CFRVS", (15, 5, 100, 100, 0), strict=True):
-        if sum(t["weight"] for t in rows if t["id"].startswith(category)) != expected:
-            raise ValueError(f"Task weights disagree for {category}")
-    return rows
-
-
 def forms(target, study):
     data = json.loads((SNAPSHOT / "review-items.json").read_text())
     if (data["run"], data["index"], data["labels"]) != (
@@ -173,6 +143,5 @@ def handoff(output, version, study, figures, screen):
         INDEX=study["index_hash"][:12],
         LABELS=study["judgments_sha256"][:12],
         FIGURES="".join(images),
-        TASKS=embed(tasks()),
     )
     (target / "index.html").write_text(re.sub(r"__([A-Z]+)__", lambda m: fields[m[1]], text))

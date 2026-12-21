@@ -9,7 +9,7 @@ a:hover{color:#014e46;text-decoration:underline}
 a:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e79530;outline-offset:4px}
 body,p,h1,h2,h3{overflow-wrap:anywhere}
 header{background:white;border-bottom:1px solid var(--line)}
-.bar,nav,.line,.actions,.brand,.tools,.inline,footer,.links a,.taskHead{display:flex;align-items:center}
+.bar,nav,.line,.actions,.brand,.tools,.inline,footer,.links a{display:flex;align-items:center}
 .bar{gap:18px;min-height:76px}
 .brand{gap:10px;font-size:21px;letter-spacing:-.8px;font-weight:740;color:var(--ink)}
 .brand b{color:var(--teal)}
@@ -35,30 +35,19 @@ small,.small,details{font-size:13px;color:var(--sub)}
 summary{cursor:pointer;font-weight:600}
 .eyebrow,.flow small,.key{font-size:11px;font-weight:750;letter-spacing:.105em;text-transform:uppercase;color:var(--teal)}
 .lead{font-size:19px;line-height:1.55;max-width:76ch;color:var(--ink)}
-.actions,.line,.taskHead{gap:16px;flex-wrap:wrap}
+.actions,.line{gap:16px;flex-wrap:wrap}
 .actions{margin-top:24px;gap:15px 22px;font-size:15px}
 .line{justify-content:space-between}
 .intro,.two,.roles,.flow,.gallery{display:grid;gap:20px}
 .intro{grid-template-columns:1.3fr 1fr;align-items:center;gap:6%}
 .intro>*{min-width:0}
-.panel,.roles article,.tile,.task{background:white;border:1px solid var(--line);border-radius:15px;padding:26px;min-width:0}
-.progress{padding:22px 26px}
-.progress h2{font-size:20px}
+.panel,.roles article,.tile{background:white;border:1px solid var(--line);border-radius:15px;padding:26px;min-width:0}
 .percent{font-size:34px;line-height:1.2;color:var(--teal);letter-spacing:-1.3px}
-#bars{margin-top:12px}
-#bars a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:78px 1fr 42px;gap:14px;align-items:center;font-size:14px;padding:6px 0}
-#bars a:hover span:first-child{text-decoration:underline}
-#bars strong{text-align:right}
 progress{appearance:none;display:block;width:100%;height:9px;border:none;border-radius:9px;background:#e6eef1;overflow:hidden;color:var(--teal);accent-color:var(--teal)}
 progress::-webkit-progress-bar{background:#e6eef1}
 progress::-webkit-progress-value{background:#048274;border-radius:10px}
 progress::-moz-progress-bar{background:#048274}
 #edition{margin:10px 0 2px}
-.deadline{display:grid;grid-template-columns:auto 1fr auto;gap:32px;align-items:center;margin-top:32px;background:var(--dark);color:#daeaef;border-radius:14px;padding:22px 27px;font-size:14px}
-.deadline strong{display:block;color:white;font-size:18px;letter-spacing:-.02em}
-.deadline>div:nth-child(2){border-left:1px solid #44606d;padding-left:30px}
-.deadline a,.deadline .eyebrow{color:#92edd4}
-.deadline a{white-space:nowrap}
 .head{margin:36px 0 15px}
 .tag,.owner,.local{display:inline-block;font-size:12px;color:#204c5c;background:#e5eef3;padding:4px 9px;font-weight:600;border-radius:6px}
 .roles,.gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -114,23 +103,10 @@ input[type=checkbox]{accent-color:var(--teal);width:20px;height:20px;flex:none;c
 .share{padding:18px 22px}
 .share p{font-size:14px;margin:8px 0 0}
 #pending,.local{background:var(--warm);color:#80420c;padding:5px 9px;border-radius:6px}
-.task{padding:18px 21px;display:flex;align-items:flex-start;gap:14px;margin-bottom:10px;font-size:15px}
-.task input{margin-top:2px}
-.task>div{flex:1}
-.taskHead{gap:7px 11px}
-.taskHead label{font-size:17px;font-weight:650;letter-spacing:-.02em;cursor:pointer}
-.taskHead .key{font:600 13px var(--mono);letter-spacing:0}
-.taskHead .owner{margin-left:auto}
-.task p{margin:6px 0;max-width:96ch}
-.task a{font-size:14px}
-.task input:checked+div label{text-decoration:line-through;color:var(--sub)}
-.task:has(input:checked){background:#f0f7f4}
 @media(max-width:970px){
   .roles,.gallery,.flow{grid-template-columns:repeat(2,minmax(0,1fr))}
   .roles article:last-child{grid-column:span 2}
   .intro{gap:22px;grid-template-columns:1fr 1fr}
-  .deadline{gap:18px;padding:19px}
-  .deadline>div:nth-child(2){padding-left:17px}
   nav{column-gap:20px}
   .panel{padding:20px}
   .lead{font-size:17px}
@@ -147,12 +123,9 @@ input[type=checkbox]{accent-color:var(--teal);width:20px;height:20px;flex:none;c
   nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
   nav a{padding:10px 1px;font-size:13px;text-align:center}
   #left{display:none}
-  .two,.intro,.roles,.gallery,.deadline,.rows>div{grid-template-columns:minmax(0,1fr);gap:13px}
+  .two,.intro,.roles,.gallery,.rows>div{grid-template-columns:minmax(0,1fr);gap:13px}
   .roles article:last-child{grid-column:auto}
   .roles article,.panel{padding:17px}
-  .deadline{margin-top:16px}
-  .deadline>div:nth-child(2){padding:0;border:0}
-  .deadline strong{font-size:16px}
   .panel h2,.head h2{font-size:20px}
   .head{margin-top:26px;gap:8px}
   .actions{margin:16px 0;gap:13px;font-size:14px}
@@ -163,10 +136,6 @@ input[type=checkbox]{accent-color:var(--teal);width:20px;height:20px;flex:none;c
   .tools{gap:12px}
   .inline,.tools button,#shown{margin-top:0}
   select{padding:7px;font-size:13px}
-  .taskHead .owner{margin-left:0}
-  .task{padding:14px;gap:10px}
-  .taskHead label{order:3;width:100%;font-size:16px}
-  .task p{font-size:14px}
   .percent{font-size:28px}
   .equation{font-size:15px}
   th,td{padding:9px 6px;font-size:13px}
