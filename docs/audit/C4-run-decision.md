@@ -10,8 +10,15 @@
 | Decided | 2026-12-20 |
 | Status | Recorded by Vaishnavi; to be confirmed by the whole team |
 
-The salt-eligibility fix is **not** merged before submission. It stays open as
-pull request `fix/salt-eligibility-and-full-corpus`, documented as known work.
+The salt-eligibility fix was merged into `main` as pull request #3 on
+2026-12-20, **after** `neuro-v1` was frozen. No rebuild followed, so the
+repository's code and the submitted results deliberately differ:
+
+- The submitted ZIP `submission/DrugRePurposeIR-code.zip` is pinned to the
+  pre-fix code that produced `neuro-v1`, so it reproduces the reported
+  numbers. Do not regenerate it before submission.
+- `main` carries the fix as future work. A rebuild from `main` would produce
+  different eligibility and therefore different numbers.
 
 ### Why not a rebuild
 
